@@ -6,7 +6,7 @@ AppWink is a free, open-source macOS utility that helps people coming from Windo
 
 It offers shortcuts for apps, folders, and files, along with practical tools for displaying keystrokes, adjusting mouse scrolling, working with Finder, managing menu bar icons, and monitoring network speed. The current source requires no purchase, trial, activation, or sign-in.
 
-> Latest release: [0.1.47](https://github.com/Kairan-Peng/AppWink/releases/tag/v0.1.47). [Download universal DMG](https://github.com/Kairan-Peng/AppWink/releases/download/v0.1.47/AppWink-v0.1.47-build48-mac.dmg) · [SHA-256](https://github.com/Kairan-Peng/AppWink/releases/download/v0.1.47/AppWink-v0.1.47-build48-mac.dmg.sha256)
+> Latest release: [0.1.48](https://github.com/Kairan-Peng/AppWink/releases/tag/v0.1.48). [Download universal DMG](https://github.com/Kairan-Peng/AppWink/releases/download/v0.1.48/AppWink-v0.1.48-build49-mac.dmg) · [SHA-256](https://github.com/Kairan-Peng/AppWink/releases/download/v0.1.48/AppWink-v0.1.48-build49-mac.dmg.sha256)
 
 ## Screenshots
 
