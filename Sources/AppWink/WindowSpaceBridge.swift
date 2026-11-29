@@ -11,55 +11,23 @@ private func _CGSDefaultConnection() -> Int
 private func CGSCopySpacesForWindows(_ connection: Int, _ selector: Int, _ windows: CFArray) -> Unmanaged<CFArray>
 
 struct WindowSpaceBridge {
-    static let live = WindowSpaceBridge()
+    static let live = WindowSpaceBridge(managedDisplays: {
+        let spaces = CGSCopyManagedDisplaySpaces(_CGSDefaultConnection()).takeRetainedValue() as NSArray
+        return spaces.compactMap { $0 as? [String: Any] }
+    })
 
-    func currentPresentation(containing windowNumber: Int) -> FrontmostWindowPresentation {
-        let intervalToken = PerformanceDiagnosticsRecorder.shared.beginInterval(
-            category: .systemQuery,
-            name: "currentPresentation"
-        )
-        let result = currentPresentationResult(containing: windowNumber)
-
-        if intervalToken != nil {
-            let resultMetadata = ["result": diagnosticsResult(for: result)]
-            PerformanceDiagnosticsRecorder.shared.recordEvent(
-                category: .systemQuery,
-                name: "currentPresentation",
-                metadata: resultMetadata
-            )
-            PerformanceDiagnosticsRecorder.shared.endInterval(
-                intervalToken,
-                metadata: resultMetadata
-            )
-        }
-
-        return result
-    }
-
-    private func currentPresentationResult(containing windowNumber: Int) -> FrontmostWindowPresentation {
-        guard let currentSpace = currentSpaceDictionary(),
-              let currentSpaceID = currentSpaceID(from: currentSpace),
-              spaceIDs(containing: windowNumber).contains(currentSpaceID) else {
-            return .normal
-        }
-
-        return presentation(for: currentSpace)
-    }
+    let managedDisplays: @Sendable () -> [[String: Any]]
 
     private var connection: Int {
         _CGSDefaultConnection()
     }
 
-    func currentSpaceID() -> UInt64? {
+    func currentSpaceIDs() -> Set<UInt64> {
         PerformanceDiagnosticsRecorder.shared.measure(
             category: .systemQuery,
             name: "currentSpaceID"
         ) {
-            guard let currentSpace = currentSpaceDictionary() else {
-                return nil
-            }
-
-            return currentSpaceID(from: currentSpace)
+            Set(currentSpaces().compactMap(currentSpaceID(from:)))
         }
     }
 
@@ -98,17 +66,8 @@ struct WindowSpaceBridge {
         return spaceIDs
     }
 
-    private func currentSpaceDictionary() -> [String: Any]? {
-        currentDisplayDictionary()?["Current Space"] as? [String: Any]
-    }
-
-    private func currentDisplayDictionary() -> [String: Any]? {
-        displayDictionaries().first
-    }
-
-    private func displayDictionaries() -> [[String: Any]] {
-        let displaySpaces = CGSCopyManagedDisplaySpaces(connection).takeRetainedValue() as NSArray
-        return displaySpaces.compactMap { $0 as? [String: Any] }
+    private func currentSpaces() -> [[String: Any]] {
+        managedDisplays().compactMap { $0["Current Space"] as? [String: Any] }
     }
 
     private func currentSpaceID(from currentSpace: [String: Any]) -> UInt64? {
@@ -121,26 +80,6 @@ struct WindowSpaceBridge {
         }
 
         return nil
-    }
-
-    private func presentation(for currentSpace: [String: Any]?) -> FrontmostWindowPresentation {
-        guard let currentSpace else {
-            return .normal
-        }
-
-        if currentSpace["TileLayoutManager"] != nil {
-            return .immersive
-        }
-
-        if let spaceType = currentSpace["type"] as? Int, spaceType != 0 {
-            return .immersive
-        }
-
-        if let spaceType = currentSpace["type"] as? NSNumber, spaceType.intValue != 0 {
-            return .immersive
-        }
-
-        return .normal
     }
 
     private func recordSpaceIDsContainingFailure(
@@ -158,14 +97,5 @@ struct WindowSpaceBridge {
                 "spaceCount": String(usableSpaceCount),
             ]
         )
-    }
-
-    private func diagnosticsResult(for presentation: FrontmostWindowPresentation) -> String {
-        switch presentation {
-        case .normal:
-            return "normal"
-        case .immersive:
-            return "immersive"
-        }
     }
 }

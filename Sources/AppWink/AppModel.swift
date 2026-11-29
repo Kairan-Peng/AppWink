@@ -58,6 +58,7 @@ final class AppModel: ObservableObject {
     }
 
     private let localizationManager: LocalizationManager
+    let hiddenBarSupported: Bool
     private let store: UserDefaultsAppConfigurationStore
     private let hotKeyManager: any GlobalHotKeyManaging
     private let applicationToggleService: any ApplicationToggleServicing
@@ -109,6 +110,7 @@ final class AppModel: ObservableObject {
         hotkeyGuideStore: any HotkeyGuideStateStoring = UserDefaultsHotkeyGuideStateStore(),
         performanceDiagnosticsRecorder: PerformanceDiagnosticsRecorder = .shared,
         localizationManager: LocalizationManager = .shared,
+        hiddenBarSupported: Bool = HiddenBarAvailability.isSupported(),
         accessibilityPermissionStatusProvider: @escaping @MainActor () -> Bool = AccessibilityPermissionChecker.isGranted,
         bindingOpenModeCatalog: BindingOpenModeCatalog = BindingOpenModeCatalog(),
         targetPresentationResolver: HotkeyTargetPresentationResolver? = nil,
@@ -117,6 +119,7 @@ final class AppModel: ObservableObject {
         configurationSaver: ((AppConfiguration) throws -> Void)? = nil
     ) {
         self.localizationManager = localizationManager
+        self.hiddenBarSupported = hiddenBarSupported
         self.store = store
         self.hotKeyManager = hotKeyManager
         self.applicationToggleService = applicationToggleService
@@ -257,7 +260,7 @@ final class AppModel: ObservableObject {
     }
 
     var hiddenBarEnabled: Bool {
-        configuration.hiddenBarEnabled
+        hiddenBarSupported && configuration.hiddenBarEnabled
     }
 
     var networkStatusEnabled: Bool {
@@ -289,7 +292,7 @@ final class AppModel: ObservableObject {
     }
 
     var hiddenBarRuntimeEnabled: Bool {
-        configuration.hiddenBarEnabled
+        hiddenBarEnabled
     }
 
     var networkStatusRuntimeEnabled: Bool {
@@ -329,7 +332,8 @@ final class AppModel: ObservableObject {
                 mouseWheelWindowsScrollEnabled: configuration.mouseWheelWindowsScrollEnabled,
                 pressedKeysOverlayEnabled: configuration.pressedKeysOverlayEnabled,
                 virtualKeyboardEnabled: configuration.virtualKeyboardEnabled,
-                hiddenBarEnabled: configuration.hiddenBarEnabled,
+                hiddenBarEnabled: hiddenBarEnabled,
+                hiddenBarSupported: hiddenBarSupported,
                 networkStatusEnabled: configuration.networkStatusEnabled,
                 hotKeyIconFlashEnabled: configuration.hotKeyIconFlashEnabled,
                 advancedHotkeysEnabled: configuration.advancedHotkeysEnabled,
@@ -1486,7 +1490,7 @@ final class AppModel: ObservableObject {
     }
 
     func setHiddenBarEnabled(_ isEnabled: Bool) {
-        guard configuration.hiddenBarEnabled != isEnabled else {
+        guard hiddenBarSupported, configuration.hiddenBarEnabled != isEnabled else {
             return
         }
 

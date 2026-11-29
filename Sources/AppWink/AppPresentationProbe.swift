@@ -1,89 +1,60 @@
-struct AppPresentationSnapshot: Equatable {
-    let isTargetRunning: Bool
-    let isTargetFrontmost: Bool
-    let frontmostPresentation: FrontmostWindowPresentation
-    let hasVisibleRegularWindowOnCurrentSpace: Bool
-    let isFinder: Bool
-
-    var applicationToggleDecisionSnapshot: ApplicationToggleDecisionSnapshot {
-        guard isTargetRunning, isTargetFrontmost else {
-            return .backgroundTarget
-        }
-
-        switch frontmostPresentation {
-        case .immersive:
-            return .frontmostImmersive
-        case .normal:
-            return hasVisibleRegularWindowOnCurrentSpace
-                ? .frontmostNormalWithVisibleRegularWindow
-                : .frontmostNormalWithoutVisibleRegularWindow
-        }
-    }
-}
+import AppKit
 
 struct AppPresentationProbe {
-    typealias BoolProvider = () -> Bool
-    typealias FrontmostPresentationProvider = () -> FrontmostWindowPresentation
-
-    private let isTargetFrontmost: BoolProvider
-    private let frontmostPresentation: FrontmostPresentationProvider
-    private let nonFinderVisibleRegularWindowOnCurrentSpace: BoolProvider
-    private let finderVisibleRegularWindowOnCurrentSpace: BoolProvider
-
-    init(
-        isTargetFrontmost: @escaping BoolProvider = { false },
-        frontmostPresentation: @escaping FrontmostPresentationProvider = { .normal },
-        nonFinderVisibleRegularWindowOnCurrentSpace: @escaping BoolProvider = { false },
-        finderVisibleRegularWindowOnCurrentSpace: @escaping BoolProvider = { false }
-    ) {
-        self.isTargetFrontmost = isTargetFrontmost
-        self.frontmostPresentation = frontmostPresentation
-        self.nonFinderVisibleRegularWindowOnCurrentSpace = nonFinderVisibleRegularWindowOnCurrentSpace
-        self.finderVisibleRegularWindowOnCurrentSpace = finderVisibleRegularWindowOnCurrentSpace
+    static func isApplicationWindow(
+        subrole: String?,
+        isFinder: Bool,
+        hasCloseButton: @autoclosure () -> Bool
+    ) -> Bool {
+        switch subrole {
+        case nil, kAXStandardWindowSubrole, kAXDialogSubrole, kAXSystemDialogSubrole:
+            return !isFinder || hasCloseButton()
+        default:
+            return false
+        }
     }
 
-    func snapshot(
-        isTargetRunning: Bool,
-        isFinder: Bool
-    ) -> AppPresentationSnapshot {
-        guard isTargetRunning else {
-            return AppPresentationSnapshot(
-                isTargetRunning: false,
-                isTargetFrontmost: false,
-                frontmostPresentation: .normal,
-                hasVisibleRegularWindowOnCurrentSpace: false,
-                isFinder: isFinder
-            )
-        }
+    func hasWindowServerWindow(
+        in windows: [[String: Any]],
+        pid: pid_t,
+        isFinder: Bool,
+        auxiliaryFrames: [CGRect],
+        axWindowCount: Int?,
+        currentSpaceIDs: Set<UInt64>,
+        spacesForWindow: (Int) -> [UInt64]
+    ) -> Bool {
+        let finderFilter = FinderWindowServerWindowFilter()
+        return windows.contains { window in
+            guard (window[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value == pid,
+                  (window[kCGWindowLayer as String] as? NSNumber)?.intValue == 0,
+                  let number = (window[kCGWindowNumber as String] as? NSNumber)?.intValue,
+                  let alpha = window[kCGWindowAlpha as String] as? NSNumber, alpha.doubleValue > 0,
+                  let bounds = window[kCGWindowBounds as String] as? NSDictionary,
+                  let frame = CGRect(dictionaryRepresentation: bounds), !frame.isEmpty,
+                  !auxiliaryFrames.contains(frame) else {
+                return false
+            }
+            if isFinder && !finderFilter.isBrowserWindow(bounds: frame) {
+                return false
+            }
+            // Some applications own a layer-zero copy of the menu bar even with no windows open.
+            if frame.height <= 40 && frame.width > 10 * frame.height {
+                return false
+            }
 
-        let effectiveIsTargetFrontmost = isTargetFrontmost()
-        guard effectiveIsTargetFrontmost else {
-            return AppPresentationSnapshot(
-                isTargetRunning: true,
-                isTargetFrontmost: false,
-                frontmostPresentation: .normal,
-                hasVisibleRegularWindowOnCurrentSpace: false,
-                isFinder: isFinder
-            )
+            let isOnscreen = (window[kCGWindowIsOnscreen as String] as? NSNumber)?.boolValue == true
+            if isOnscreen {
+                // Notes and other apps can report an empty AX list for a visible window.
+                // A nonempty list here contained exclusively desktop or auxiliary elements.
+                return (axWindowCount ?? 0) == 0
+            }
+            let windowSpaces = spacesForWindow(number)
+            guard !windowSpaces.isEmpty else {
+                return false
+            }
+            // AXWindows can omit windows on inactive Spaces. An empty AX inventory
+            // on a visible desktop is authoritative for that desktop's backing windows.
+            return axWindowCount == nil || (!currentSpaceIDs.isEmpty && currentSpaceIDs.isDisjoint(with: windowSpaces))
         }
-
-        let effectiveFrontmostPresentation = frontmostPresentation()
-        let hasVisibleRegularWindowOnCurrentSpace: Bool
-        switch effectiveFrontmostPresentation {
-        case .immersive:
-            hasVisibleRegularWindowOnCurrentSpace = false
-        case .normal:
-            hasVisibleRegularWindowOnCurrentSpace = isFinder
-                ? finderVisibleRegularWindowOnCurrentSpace()
-                : nonFinderVisibleRegularWindowOnCurrentSpace()
-        }
-
-        return AppPresentationSnapshot(
-            isTargetRunning: true,
-            isTargetFrontmost: true,
-            frontmostPresentation: effectiveFrontmostPresentation,
-            hasVisibleRegularWindowOnCurrentSpace: hasVisibleRegularWindowOnCurrentSpace,
-            isFinder: isFinder
-        )
     }
 }

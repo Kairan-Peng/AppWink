@@ -73,7 +73,7 @@
 "settings.feature.bottomCenterActiveDisplay" = "当前显示器底部居中";
 "settings.feature.holdOption" = "长按 ⌥";
 "settings.feature.menuBarArrow" = "菜单栏箭头";
-"settings.feature.commandDragAcrossMarker" = "按住 Command 将图标拖过分界线；左侧图标会隐藏，右侧图标保持显示。";
+"settings.feature.commandDragAcrossMarker" = "按住 Command，把要隐藏的图标拖到竖线左侧，把要保留的图标拖到箭头右侧。";
 "settings.feature.thirtySeconds" = "30 秒";
 "settings.feature.menuBarUploadAboveDownload" = "菜单栏，上行在上、下行在下";
 "settings.feature.primaryNetworkInterface" = "当前主网络接口";
@@ -81,8 +81,8 @@
 "settings.feature.appWinkHotkeysOnly" = "仅 AppWink 热键";
 "settings.feature.targetAppIconScreenCenter" = "屏幕中央的目标应用图标";
 "settings.feature.aboutPoint45Seconds" = "约 0.45 秒";
-"settings.feature.activityMonitorBehavior" = "未在前台时显示；在普通窗口前台时隐藏。";
-"settings.feature.activityMonitorFullscreenNoOp" = "重复触发时不执行操作。";
+"settings.feature.activityMonitorBehavior" = "活动监视器在后台时显示，在前台且有已打开的窗口时隐藏。";
+"settings.feature.activityMonitorFullscreenNoOp" = "使用 macOS 的隐藏操作。";
 "settings.feature.advancedHotkeysCombinations" = "一个或多个 ⌘、⌥、⌃、⇧ + A–Z、0–9 或 ` - = [ ] ; ' , . / \\";
 
 /* 设置 */
@@ -93,7 +93,11 @@
 "toolbox.mouseWheelWindowsScrollSummary" = "反转并平滑实体鼠标滚轮滚动，不改变触摸板或 Magic Mouse 连续滚动。";
 "toolbox.pressedKeysOverlaySummary" = "显示一个悬浮层，实时展示你当前按下的按键。";
 "toolbox.virtualKeyboardSummary" = "按住 Option 一段时间后展示绑定热键的虚拟键盘，可在设置中调整触发时长。";
-"toolbox.hiddenBarSummary" = "展开后，竖线截止符左侧才是隐藏区。按住 Command 将图标拖到竖线左侧；竖线右侧会保持显示。";
+"toolbox.hiddenBarSummary" = "点击菜单栏箭头展开。按住 Command，把要隐藏的图标拖到竖线左侧，把要保留的图标拖到箭头右侧。";
+"toolbox.hiddenBarUnavailable" = "当前系统未提供 AppWink 所需的菜单栏隐藏服务。";
+"toolbox.hiddenBarNativeSummary" = "点击箭头可展开或收起应用图标。请从“应用程序”文件夹运行 AppWink，并开启辅助功能权限。摄像头或麦克风使用期间，菜单栏保持展开。";
+"toolbox.hiddenBarNativeArrange" = "按住 Command，把同一应用的所有图标拖到箭头左侧即可收起。只要有一个留在右侧，该应用的所有图标就会保持可见。";
+"toolbox.hiddenBarPermissionRequired" = "请在系统设置中允许辅助功能，以便 AppWink 识别菜单栏图标的位置。";
 "toolbox.networkMonitorSummary" = "在菜单栏实时显示本机的上传和下载速度。";
 "toolbox.hotKeyIconFlashSummary" = "触发 AppWink 热键时，在屏幕中央短暂显示目标应用图标。";
 "toolbox.activityMonitorSummary" = "使用固定热键 `⌃⌘.` 切换活动监视器，行为与普通 AppWink 热键一致。";
@@ -188,7 +192,7 @@
 "help.hotkeyUsage.notConfigured" = "新添加的目标默认为“未配置”，不会注册全局热键。";
 "help.hotkeyUsage.chooseTarget" = "点击“添加”，选择要绑定的应用、文件夹或文件。";
 "help.hotkeyUsage.recordShortcut" = "点击热键框后，按字母或数字即可记录；Delete 或 Backspace 会清空热键。";
-"help.hotkeyUsage.applicationToggle" = "应用热键会激活未聚焦的应用；应用已聚焦且有普通可见窗口时则隐藏。";
+"help.hotkeyUsage.applicationToggle" = "按热键可激活应用。应用已聚焦且有窗口时，按热键相当于在程序坞选择“隐藏”。";
 "help.hotkeyUsage.finderNewTab" = "文件夹由 macOS 直接打开，行为与在 Finder 中双击文件夹一致。";
 "help.hotkeyUsage.fileSystemDefault" = "每次触发文件热键时，都会使用系统当前默认应用打开。";
 "help.hotkeyUsage.selectedApplication" = "文件夹和文件也可以改为使用选定的应用打开。";

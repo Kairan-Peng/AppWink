@@ -1,13 +1,16 @@
 import AppKit
+import HiddenBarNative
 
-enum HiddenBarCollapsePolicy: Equatable {
-    /// macOS 26 and earlier clamp an oversized pusher, so the collapsed item
-    /// can still use the widest display width to push icons off-screen.
-    case legacyOversized
-    /// macOS 27 MenuBarAgent discards a status item that reaches half the
-    /// display width. Stay under that cliff and let the system overflow
-    /// chevron absorb displaced icons.
-    case macOS27Capped
+enum HiddenBarAvailability {
+    static let usesNative = ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27
+    private static let nativeAvailable = usesNative && HBNativeVisibilityIsAvailable()
+
+    static func isSupported(
+        majorVersion: Int = ProcessInfo.processInfo.operatingSystemVersion.majorVersion,
+        nativeAvailable: Bool? = nil
+    ) -> Bool {
+        majorVersion < 27 || (nativeAvailable ?? Self.nativeAvailable)
+    }
 }
 
 enum HiddenBarPresentationMetrics {
@@ -15,48 +18,8 @@ enum HiddenBarPresentationMetrics {
     static let expandedArrowSystemName = "chevron.right"
     static let settingsRowIconSystemName = collapsedArrowSystemName
     static let boundaryAccessibilityDescription = "Hidden Bar managed area starts here"
-    static let arrowLength: CGFloat = 18
-    static let expandedBoundaryLength: CGFloat = 12
     static let boundaryImageSize = NSSize(width: 8, height: 18)
     static let boundaryLineRect = NSRect(x: 3, y: 2.5, width: 2, height: 13)
-    static let minimumCollapsedPusherLength: CGFloat = 1_600
-    static let maximumCollapsedPusherLength: CGFloat = 4_096
-    static let macOS27CollapsedLengthRatio: CGFloat = 0.45
-    static let macOS27DiscardThresholdRatio: CGFloat = 0.5
-
-    static func collapsePolicy(
-        majorOperatingSystemVersion: Int = ProcessInfo.processInfo.operatingSystemVersion.majorVersion
-    ) -> HiddenBarCollapsePolicy {
-        majorOperatingSystemVersion >= 27 ? .macOS27Capped : .legacyOversized
-    }
-
-    static func collapsedPusherLength(for screenWidths: [CGFloat]) -> CGFloat {
-        collapsedPusherLength(for: screenWidths, policy: collapsePolicy())
-    }
-
-    static func collapsedPusherLength(
-        for screenWidths: [CGFloat],
-        policy: HiddenBarCollapsePolicy
-    ) -> CGFloat {
-        let validWidths = screenWidths.filter { $0.isFinite && $0 > 0 }
-
-        switch policy {
-        case .legacyOversized:
-            let widestScreen = validWidths.max() ?? minimumCollapsedPusherLength
-            return min(
-                max(widestScreen.rounded(.up), minimumCollapsedPusherLength),
-                maximumCollapsedPusherLength
-            )
-        case .macOS27Capped:
-            let fallbackWidth = validWidths.min() ?? minimumCollapsedPusherLength
-            let preferredLength = (fallbackWidth * macOS27CollapsedLengthRatio).rounded(.down)
-            let discardCliffs = validWidths.map { width in
-                (width * macOS27DiscardThresholdRatio).rounded(.down) - 1
-            }
-            let safestCliff = discardCliffs.min() ?? preferredLength
-            return max(min(preferredLength, safestCliff, maximumCollapsedPusherLength), 1)
-        }
-    }
 }
 
 struct HiddenBarBoundaryMarkerPresentation {
@@ -89,224 +52,178 @@ struct HiddenBarBoundaryMarkerPresentation {
 
 @MainActor
 final class HiddenBarController: NSObject {
-    private enum State {
-        case collapsed
-        case expanded
+    private let supported: Bool
+    private let usesNative: Bool
+    private(set) var arrowItem: NSStatusItem?
+    private(set) var dividerItem: NSStatusItem?
+    private var engine: HiddenBarLegacyEngine?
+    private var native: HiddenBarNativeEngine?
+    private var activity: HiddenBarNativeActivity?
+    private var runningApps: NSKeyValueObservation?
+    private var pendingCollapse: Task<Void, Never>?
+
+    init(majorVersion: Int = ProcessInfo.processInfo.operatingSystemVersion.majorVersion, nativeAvailable: Bool? = nil) {
+        supported = HiddenBarAvailability.isSupported(majorVersion: majorVersion, nativeAvailable: nativeAvailable)
+        usesNative = majorVersion >= 27
+        super.init()
     }
 
-    private enum Constants {
-        static let arrowAutosaveName = "com.kairanpeng.appwink.hidden-bar.arrow"
-        static let pusherAutosaveName = "com.kairanpeng.appwink.hidden-bar.pusher"
-        static let autoCollapseDelay: TimeInterval = 30
-    }
-
-    private var arrowItem: NSStatusItem?
-    private var pusherItem: NSStatusItem?
-    private var state: State = .collapsed
-    private var collapseTimer: Timer?
-    private var timerGeneration = 0
-
-    func setEnabled(_ isEnabled: Bool) {
-        if isEnabled {
-            installIfNeeded()
+    func setEnabled(_ enabled: Bool) {
+        guard supported, enabled else {
+            teardown()
+            return
+        }
+        guard arrowItem == nil else { return }
+        let arrow = NSStatusBar.system.statusItem(withLength: 18)
+        let placement = "com.kairanpeng.appwink.hidden-bar.arrow" + (usesNative ? ".layout-v2" : "")
+        arrow.autosaveName = placement
+        arrow.isVisible = true
+        arrow.button?.setAccessibilityIdentifier(placement)
+        arrow.button?.target = self
+        arrow.button?.action = #selector(toggle)
+        arrow.button?.toolTip = "AppWink Hidden Bar"
+        arrowItem = arrow
+        if usesNative {
+            installNative(arrow: arrow)
         } else {
-            removeItems()
+            installLegacy(arrow: arrow)
+        }
+        updatePresentation()
+    }
+
+    private func installNative(arrow: NSStatusItem) {
+        let activity = HiddenBarNativeActivity()
+        self.activity = activity
+        let ownID = Bundle.main.bundleIdentifier ?? "com.kairanpeng.appwink"
+        native = HiddenBarNativeEngine(
+            ownID: ownID,
+            sections: { await HiddenBarNativeInventory.sections(arrow: arrow) },
+            runningOwners: { HiddenBarNativeOwnership.runningOwners() },
+            canHide: {
+                AXIsProcessTrusted() && HiddenBarNativeEngine.isInstalledInApplications(Bundle.main.bundleURL)
+                    && !activity.preventsCollapse
+            },
+            changed: { [weak self] in self?.updatePresentation() }
+        )
+        activity.start(onReveal: { [weak self] in self?.expand() },
+                       onClockClosed: { [weak self] in self?.collapse() })
+        runningApps = NSWorkspace.shared.observe(\.runningApplications, options: [.new]) { [weak self] _, _ in
+            Task { @MainActor [weak self] in self?.native?.runningAppsChanged() }
+        }
+        scheduleCollapse(after: .milliseconds(850))
+    }
+
+    private func installLegacy(arrow: NSStatusItem) {
+        let divider = NSStatusBar.system.statusItem(withLength: HiddenBarLegacyEngine.expandedLength)
+        divider.autosaveName = "com.kairanpeng.appwink.hidden-bar.pusher"
+        divider.isVisible = true
+        dividerItem = divider
+        engine = HiddenBarLegacyEngine(divider: divider, arrow: arrow)
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(displaysChanged),
+            name: NSApplication.didChangeScreenParametersNotification, object: nil
+        )
+        // AppKit can take several run-loop turns to restore the two saved positions.
+        pendingCollapse = Task { [weak self] in
+            for _ in 0..<16 {
+                guard !Task.isCancelled, let engine = self?.engine else { return }
+                if engine.arrangement != .pending {
+                    self?.collapse()
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(250))
+            }
         }
     }
 
     func teardown() {
-        removeItems()
+        pendingCollapse?.cancel()
+        pendingCollapse = nil
+        guard arrowItem != nil else { return }
+        runningApps?.invalidate()
+        runningApps = nil
+        activity?.stop()
+        activity = nil
+        native?.expand()
+        native = nil
+        NotificationCenter.default.removeObserver(self, name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        engine?.expand()
+        if let dividerItem { NSStatusBar.system.removeStatusItem(dividerItem) }
+        if let arrowItem { NSStatusBar.system.removeStatusItem(arrowItem) }
+        engine = nil
+        dividerItem = nil
+        arrowItem = nil
     }
 
-    private func installIfNeeded() {
-        guard arrowItem == nil || pusherItem == nil else {
-            updatePresentation()
-            return
-        }
+    @objc private func displaysChanged() {
+        engine?.invalidateLayout()
+    }
 
-        removeItems()
-
-        // macOS 27 can restore the old pusher to the arrow's right, hiding
-        // our own control. Fresh, stable names reset only this pair's layout.
-        let placementSuffix = HiddenBarPresentationMetrics.collapsePolicy() == .macOS27Capped
-            ? ".layout-v2" : ""
-        let statusBar = NSStatusBar.system
-        let arrowItem = statusBar.statusItem(withLength: HiddenBarPresentationMetrics.arrowLength)
-        arrowItem.autosaveName = NSStatusItem.AutosaveName(Constants.arrowAutosaveName + placementSuffix)
-        guard let arrowButton = arrowItem.button else {
-            statusBar.removeStatusItem(arrowItem)
-            return
-        }
-
-        let pusherItem = statusBar.statusItem(withLength: HiddenBarPresentationMetrics.expandedBoundaryLength)
-        pusherItem.autosaveName = NSStatusItem.AutosaveName(Constants.pusherAutosaveName + placementSuffix)
-        pusherItem.button?.title = ""
-        pusherItem.button?.image = nil
-        pusherItem.button?.imagePosition = .noImage
-        pusherItem.button?.isEnabled = false
-        pusherItem.button?.appearsDisabled = true
-
-        arrowButton.target = self
-        arrowButton.action = #selector(toggleHiddenBar)
-        arrowButton.toolTip = "AppWink Hidden Bar"
-
-        self.pusherItem = pusherItem
-        self.arrowItem = arrowItem
-        state = .expanded
-        updatePresentation()
-
-        // Register both compact items before applying menu-bar layout pressure.
-        let generation = timerGeneration
-        DispatchQueue.main.async { [weak self] in
-            guard let self,
-                  self.timerGeneration == generation,
-                  self.arrowItem === arrowItem,
-                  self.pusherItem === pusherItem else {
+    @objc private func toggle() {
+        pendingCollapse?.cancel()
+        pendingCollapse = nil
+        activity?.userChangedBar()
+        if native?.isChanging == true || native?.isCollapsed == true || engine?.isCollapsed == true {
+            expand()
+        } else {
+            if usesNative && !AXIsProcessTrusted() {
+                let key = "AXTrustedCheckOptionPrompt" as CFString
+                _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
                 return
             }
-            self.collapse()
-        }
-    }
-
-    @objc private func toggleHiddenBar() {
-        switch state {
-        case .collapsed:
-            expand()
-        case .expanded:
             collapse()
         }
     }
 
     private func expand() {
-        state = .expanded
+        native?.expand()
+        engine?.expand()
         updatePresentation()
-        scheduleAutoCollapse()
+        scheduleCollapse(after: .seconds(30))
+    }
+
+    private func scheduleCollapse(after delay: Duration) {
+        pendingCollapse?.cancel()
+        pendingCollapse = Task { [weak self] in
+            do { try await Task.sleep(for: delay) } catch { return }
+            self?.collapse()
+        }
     }
 
     private func collapse() {
-        state = .collapsed
-        updatePresentation()
-        cancelAutoCollapse()
+        if let native {
+            if activity?.preventsCollapse == true {
+                scheduleCollapse(after: .seconds(30))
+            } else {
+                native.collapse()
+            }
+        } else {
+            engine?.collapse()
+            updatePresentation()
+        }
     }
 
     private func updatePresentation() {
-        switch state {
-        case .collapsed:
-            arrowItem?.isVisible = true
-            pusherItem?.isVisible = true
-            resetPusherButton(pusherItem?.button)
-            setPusherLength(collapsedPusherLength())
-            setArrowImage(
-                systemName: HiddenBarPresentationMetrics.collapsedArrowSystemName,
-                accessibilityDescription: "Show hidden menu bar icons"
-            )
-        case .expanded:
-            arrowItem?.isVisible = true
-            pusherItem?.isVisible = true
-            setPusherLength(HiddenBarPresentationMetrics.expandedBoundaryLength)
-            showBoundaryMarker(on: pusherItem?.button)
-            setArrowImage(
-                systemName: HiddenBarPresentationMetrics.expandedArrowSystemName,
-                accessibilityDescription: "Hide menu bar icons"
-            )
-        }
-    }
-
-    private func setArrowImage(systemName: String, accessibilityDescription: String) {
-        let image = NSImage(
-            systemSymbolName: systemName,
-            accessibilityDescription: accessibilityDescription
-        )
+        let collapsed = native?.isCollapsed ?? engine?.isCollapsed ?? false
+        activity?.setRestrictionActive(collapsed)
+        let label = collapsed ? "Show hidden menu bar icons" : "Hide menu bar icons"
+        let rtl = NSApplication.shared.userInterfaceLayoutDirection == .rightToLeft
+        let symbol = collapsed != rtl ? HiddenBarPresentationMetrics.collapsedArrowSystemName
+                                      : HiddenBarPresentationMetrics.expandedArrowSystemName
+        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: label)
         image?.isTemplate = true
         arrowItem?.button?.image = image
         arrowItem?.button?.imagePosition = .imageOnly
-        arrowItem?.button?.setAccessibilityLabel(accessibilityDescription)
-    }
-
-    private func resetPusherButton(_ pusherButton: NSStatusBarButton?) {
-        guard let pusherButton else {
-            return
-        }
-        pusherButton.target = nil
-        pusherButton.action = nil
-        pusherButton.title = ""
-        pusherButton.image = nil
-        pusherButton.imagePosition = .noImage
-        pusherButton.isEnabled = false
-        pusherButton.appearsDisabled = true
-        pusherButton.toolTip = nil
-        pusherButton.setAccessibilityLabel(nil)
-    }
-
-    private func setPusherLength(_ length: CGFloat) {
-        guard let pusherItem else {
-            return
-        }
-
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0
-            context.allowsImplicitAnimation = false
-            pusherItem.length = length
-        }
-    }
-
-    private func showBoundaryMarker(on boundaryButton: NSStatusBarButton?) {
-        guard let boundaryButton else {
-            return
-        }
-        let presentation = HiddenBarBoundaryMarkerPresentation.make()
-
-        boundaryButton.target = nil
-        boundaryButton.action = nil
-        boundaryButton.title = ""
-        boundaryButton.image = presentation.image
-        boundaryButton.imagePosition = .imageOnly
-        boundaryButton.imageScaling = .scaleNone
-        boundaryButton.contentTintColor = presentation.contentTintColor
-        boundaryButton.isEnabled = presentation.isEnabled
-        boundaryButton.appearsDisabled = presentation.appearsDisabled
-        boundaryButton.toolTip = HiddenBarPresentationMetrics.boundaryAccessibilityDescription
-        boundaryButton.setAccessibilityLabel(HiddenBarPresentationMetrics.boundaryAccessibilityDescription)
-    }
-
-    private func collapsedPusherLength() -> CGFloat {
-        HiddenBarPresentationMetrics.collapsedPusherLength(
-            for: NSScreen.screens.map { $0.frame.width }
-        )
-    }
-
-    private func scheduleAutoCollapse() {
-        cancelAutoCollapse()
-        timerGeneration += 1
-        let generation = timerGeneration
-        let timer = Timer(timeInterval: Constants.autoCollapseDelay, repeats: false) { [weak self] _ in
-            Task { @MainActor [weak self] in
-                guard self?.timerGeneration == generation else {
-                    return
-                }
-                self?.collapse()
-            }
-        }
-        collapseTimer = timer
-        RunLoop.main.add(timer, forMode: .common)
-    }
-
-    private func cancelAutoCollapse() {
-        timerGeneration += 1
-        collapseTimer?.invalidate()
-        collapseTimer = nil
-    }
-
-    private func removeItems() {
-        cancelAutoCollapse()
-        if let arrowItem {
-            NSStatusBar.system.removeStatusItem(arrowItem)
-        }
-        if let pusherItem {
-            NSStatusBar.system.removeStatusItem(pusherItem)
-        }
-        arrowItem = nil
-        pusherItem = nil
-        state = .collapsed
+        arrowItem?.button?.setAccessibilityLabel(label)
+        guard let button = dividerItem?.button else { return }
+        let marker = collapsed ? nil : HiddenBarBoundaryMarkerPresentation.make()
+        button.image = marker?.image
+        button.imagePosition = .imageOnly
+        button.imageScaling = .scaleNone
+        button.isEnabled = marker?.isEnabled ?? false
+        button.appearsDisabled = marker?.appearsDisabled ?? true
+        button.contentTintColor = marker?.contentTintColor
+        button.toolTip = marker?.image.accessibilityDescription
+        button.setAccessibilityLabel(marker?.image.accessibilityDescription)
     }
 }

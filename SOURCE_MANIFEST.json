@@ -1,7 +1,7 @@
 {
-  "version": "0.1.47",
-  "build": 48,
-  "source_tree_sha256": "9548bf2e5587ae27a99f4df7b8e9f29077841b43d464c9cc89196b69dcd36482",
+  "version": "0.1.48",
+  "build": 49,
+  "source_tree_sha256": "c0bc3e207c67532b8920b26c26c51888fb733c1689fafd80be92bd6a8f9e6150",
   "scope": "reviewed current source without prior Git history or internal operational records",
   "files": [
     {
@@ -126,20 +126,20 @@
     },
     {
       "path": "Package.swift",
-      "sha256": "aac9536b5290f433bbf2da5eeee22e2e1f78c3d36c06f51cbef872115b25acd8",
-      "size": 1978,
+      "sha256": "767d27f82ae8d9d84a48544ced1198428b02d937824c57b75917b26d564a0c3f",
+      "size": 2180,
       "executable": false
     },
     {
       "path": "README.en.md",
-      "sha256": "df229d1195bd47089437e95672f71bc8d6adcedd13080bb6d750c362716afd1b",
-      "size": 5585,
+      "sha256": "3bc01b02f1c9d621aedaa133b1efd8bb4cd302b0b62c9211f328ce769958a753",
+      "size": 5915,
       "executable": false
     },
     {
       "path": "README.md",
-      "sha256": "b3dee5760e176f85237af13eb6232e4030c8b307072ab706c39f0edd0cb55803",
-      "size": 4655,
+      "sha256": "646d530b85aabe04922eb00a926456e7cbe493a235eb903f023e93b472f69563",
+      "size": 5051,
       "executable": false
     },
     {
@@ -245,12 +245,6 @@
       "executable": false
     },
     {
-      "path": "Sources/AppWink/AccessibilityWindowIdentityResolver.swift",
-      "sha256": "2db889c4939073e7dab21610599797cb065dbe4573dc0ffb2282406a08e354d4",
-      "size": 2050,
-      "executable": false
-    },
-    {
       "path": "Sources/AppWink/ActivityMonitorHotKeyFeature.swift",
       "sha256": "b9c92771b9b919ec884f3b020b7c37174d02fdf3095a8af8500c7f1575bd100b",
       "size": 843,
@@ -264,8 +258,8 @@
     },
     {
       "path": "Sources/AppWink/AppController.swift",
-      "sha256": "720c4d678c9a2211cf8462b5f4481ebfc4ea4b8ab5683bfc5e7cdaf2b86549e2",
-      "size": 9258,
+      "sha256": "106150dbca4010b04fb2650d2767d6e9f3bdf5eaf8b660d6fbc2010689ab6c99",
+      "size": 9617,
       "executable": false
     },
     {
@@ -282,14 +276,14 @@
     },
     {
       "path": "Sources/AppWink/AppModel.swift",
-      "sha256": "d28c5f16d1b8b1e309e2cd00eccee679f5dcee4d537c0126a9e182053b443ed3",
-      "size": 91995,
+      "sha256": "b706b250db2d0cafd3d8f7b007bbd67537d1f865fbd102c3638205f0923459ee",
+      "size": 92223,
       "executable": false
     },
     {
       "path": "Sources/AppWink/AppPresentationProbe.swift",
-      "sha256": "9ef5220f146bab2bc3af13bb3c84921052dfffb4fe3f8e804da6074bc5c3a5f8",
-      "size": 3456,
+      "sha256": "d1adcbb615ec53513bcc0539a320eccb60135b1b21606c9b5fe56c4160ce7632",
+      "size": 2588,
       "executable": false
     },
     {
@@ -300,8 +294,8 @@
     },
     {
       "path": "Sources/AppWink/AppSwitchingTypes.swift",
-      "sha256": "e075acfd4f7d6f9dc170846867de36f7335a97bf5479b2dc922269044eab6b18",
-      "size": 426,
+      "sha256": "143920cca553fb98b7364df581f2b2445db13d2bfece580acda12df09ea1b5d9",
+      "size": 94,
       "executable": false
     },
     {
@@ -324,14 +318,14 @@
     },
     {
       "path": "Sources/AppWink/ApplicationToggleDecisionPolicy.swift",
-      "sha256": "c023d5467036e52f31a482189917430fdbb6fb9335dc7bc3e7305306a680c691",
-      "size": 468,
+      "sha256": "ececbbec3e75cf8632ee7588b1800db53b97812c2c7d38c08d57597bf40094b2",
+      "size": 237,
       "executable": false
     },
     {
       "path": "Sources/AppWink/ApplicationToggleService.swift",
-      "sha256": "36c8bba48df58fce6f63b0f560ac00cf04ecc398bac1128f942e3486aca12ff7",
-      "size": 42170,
+      "sha256": "f15f610dbabed56f58c2f0b82d63dbac7a889db8469f0af4e48cc1d468abee9e",
+      "size": 22516,
       "executable": false
     },
     {
@@ -383,12 +377,6 @@
       "executable": false
     },
     {
-      "path": "Sources/AppWink/FinderCurrentSpaceVisibilityPolicy.swift",
-      "sha256": "62e86ec089225855fdd8db6e2a387709bac70dfd3d665a5ff40b3bb5aacab6c1",
-      "size": 369,
-      "executable": false
-    },
-    {
       "path": "Sources/AppWink/FinderWindowServerWindowFilter.swift",
       "sha256": "34c7fd72d27dd939f294b254da1c615f2ed1f12c49e07bf8b56d54bfdbd8bff2",
       "size": 710,
@@ -408,14 +396,44 @@
     },
     {
       "path": "Sources/AppWink/HelpContent.swift",
-      "sha256": "5366cadf849178c961a5e8a2551bd492b930e6d2add43e0daff5539d6da0e44f",
-      "size": 1351,
+      "sha256": "d9ba5b651002bd849ca913f3c240bf2a8c6897d1b18c0fb5039e21e6826dd01f",
+      "size": 855,
       "executable": false
     },
     {
       "path": "Sources/AppWink/HiddenBarController.swift",
-      "sha256": "f92ae0b8f66921ad10d1c2cd064f7f59722acddc8d951676235ba205a92be6cc",
-      "size": 11141,
+      "sha256": "eddffe651d2a3fd9d75e1360e7139f59fb5e82fe695f311fa227efc1d2b4035c",
+      "size": 9100,
+      "executable": false
+    },
+    {
+      "path": "Sources/AppWink/HiddenBarLegacyEngine.swift",
+      "sha256": "e4143dbc548020b8fffdfc63cff082f457c6a2069756e02647a43107242fd9c1",
+      "size": 2596,
+      "executable": false
+    },
+    {
+      "path": "Sources/AppWink/HiddenBarNativeActivity.swift",
+      "sha256": "8ce80958851c23101ec6031aff67ad7cda1dff359ea61dd2fb0c5e02028e7051",
+      "size": 21074,
+      "executable": false
+    },
+    {
+      "path": "Sources/AppWink/HiddenBarNativeEngine.swift",
+      "sha256": "794131f566e066d0544b7eaa1bd82273bd39a477f8f28d696df67575c7092560",
+      "size": 6002,
+      "executable": false
+    },
+    {
+      "path": "Sources/AppWink/HiddenBarNativeInventory.swift",
+      "sha256": "b4b3ffb1dfa94406fa2d31cbea47ef8924b56f248c445c3c7df860a8ae40e5b4",
+      "size": 12002,
+      "executable": false
+    },
+    {
+      "path": "Sources/AppWink/HiddenBarNativeOwnership.swift",
+      "sha256": "dad42a2b8261e52e264025516fd58671ba202743184f21c4b999e47eea0b5b5e",
+      "size": 1598,
       "executable": false
     },
     {
@@ -470,12 +488,6 @@
       "path": "Sources/AppWink/NetworkStatusItemController.swift",
       "sha256": "53370fc3518ecd1959f50a7205e5e677c5933198945d8f6bff544c340b549dbc",
       "size": 11276,
-      "executable": false
-    },
-    {
-      "path": "Sources/AppWink/NonFinderCurrentSpaceVisibilityPolicy.swift",
-      "sha256": "b19a12de544da8ebaa4612d5b71229c476f855300f2416b074b4968550f3569a",
-      "size": 372,
       "executable": false
     },
     {
@@ -570,20 +582,20 @@
     },
     {
       "path": "Sources/AppWink/SettingsFeatureDetailView.swift",
-      "sha256": "c83963ff7ede972c5514e5ed4a8055eccac99fc5b7d2dd925ed2b68c1a512663",
-      "size": 12912,
+      "sha256": "fce2ae968983f7e99483925218d7d4c97b3e41b759c5887928d35dc62391f786",
+      "size": 13082,
       "executable": false
     },
     {
       "path": "Sources/AppWink/SettingsFeaturePresentation.swift",
-      "sha256": "82e3a2a497e9167662a01371735a91109a1ba378ab1805af741fdaa8deff1afb",
-      "size": 7609,
+      "sha256": "db6da318e658d15d67c0a49a245d6fbdbda10811f4925a222bda9c4aed6bf64b",
+      "size": 8087,
       "executable": false
     },
     {
       "path": "Sources/AppWink/SettingsFeatureRow.swift",
-      "sha256": "789e9a0235d9390aa10597b056e3e1acb6164d00d97309bef1e4beafa4225ca3",
-      "size": 2156,
+      "sha256": "fc2357fc80ae3d6ae8f693ba869d6b5e2ae1b80ed265e1897cdb3b293a6b4d4b",
+      "size": 2170,
       "executable": false
     },
     {
@@ -654,14 +666,14 @@
     },
     {
       "path": "Sources/AppWink/ToolboxCatalog.swift",
-      "sha256": "97ccf8c3fe42755326e225c0162bb17856dc65d2ca1006af86f9c1c72c003b19",
-      "size": 8597,
+      "sha256": "2c0aacfbb89ba5f919b2a48bd3b952f0252de0dbe01f1a567d042280f00bd0ef",
+      "size": 8815,
       "executable": false
     },
     {
       "path": "Sources/AppWink/ToolboxDetailView.swift",
-      "sha256": "b983965fb24b50cbff20305aabb229d89aa83c0a1d9f9007e416b49c78039b92",
-      "size": 3495,
+      "sha256": "d86b66abb8de6abb39364e3b9cda2b10314c9ae9eca5f30c198ffac1a6dab93e",
+      "size": 3592,
       "executable": false
     },
     {
@@ -671,15 +683,9 @@
       "executable": false
     },
     {
-      "path": "Sources/AppWink/WindowIdentity.swift",
-      "sha256": "a2ff89b96d4a50e6fae9fb63d3b301310f921f61dc4b22ab17ce3ec18fe65384",
-      "size": 128,
-      "executable": false
-    },
-    {
       "path": "Sources/AppWink/WindowSpaceBridge.swift",
-      "sha256": "1fe5a151f9a3e753ac4af628e1587bea5ad09bbedab1a7f3aa08ff116ddab32f",
-      "size": 5570,
+      "sha256": "023546551be359409538403b07c27c65bcf4775cc8a3b48df1e6c999cfa1962d",
+      "size": 3351,
       "executable": false
     },
     {
@@ -720,8 +726,8 @@
     },
     {
       "path": "Sources/AppWinkCore/LocalizationManager.swift",
-      "sha256": "64cb6d72a45ec3b1764e238820db8d513dd3eddf147605dfbec34742b31a7d1e",
-      "size": 20784,
+      "sha256": "0fbc3ded9da9d2e999e4cdf66d6255bf4d73f922ebfc4e909d0d6c93fd435aa6",
+      "size": 21058,
       "executable": false
     },
     {
@@ -756,14 +762,14 @@
     },
     {
       "path": "Sources/AppWinkCore/Resources/en.lproj/Localizable.strings",
-      "sha256": "f99dd2e764b59b523498a903ee6a4f768641a05fa0e1ff1de2c21b6494368c52",
-      "size": 12216,
+      "sha256": "a3853f4239a1ff2329daf03dee7c3f31d46fb879c39e41a7e93b19cda869d590",
+      "size": 12923,
       "executable": false
     },
     {
       "path": "Sources/AppWinkCore/Resources/zh-Hans.lproj/Localizable.strings",
-      "sha256": "1430ff488ca2a7abdc14fe9d0bce21ebc23e77f658effa138d03a3bdecc0271e",
-      "size": 11776,
+      "sha256": "4d87495c1b82c327902c3e19c94844fcc23d7d6ccfc60fc05a474668b43ef3aa",
+      "size": 12478,
       "executable": false
     },
     {
@@ -797,9 +803,21 @@
       "executable": false
     },
     {
+      "path": "Sources/HiddenBarNative/HBNativeVisibilityShim.m",
+      "sha256": "710ea407b3e149692b56eb277fba981217f2462130c5effd0d65de82a4a8d319",
+      "size": 4453,
+      "executable": false
+    },
+    {
+      "path": "Sources/HiddenBarNative/include/HBNativeVisibilityShim.h",
+      "sha256": "9a2023b9059aa5613e2e1cd6788960beb949ee1d656b5d1af4a28a9c743b41da",
+      "size": 1196,
+      "executable": false
+    },
+    {
       "path": "THIRD_PARTY_NOTICES.md",
-      "sha256": "ae754fe8f65b9109843d219b40c205fb93912cc5b5253b12c8e26586597d6735",
-      "size": 7548,
+      "sha256": "03f21b47025b803712cceedc20f4b6c5ec0bcc9b42cf0e0b978d9608037b8892",
+      "size": 8966,
       "executable": false
     },
     {
@@ -881,12 +899,6 @@
       "executable": false
     },
     {
-      "path": "Tests/AppWinkTests/AccessibilityWindowIdentityResolverTests.swift",
-      "sha256": "075be91bcb59a1b13dbf0e6d0088ddaa27eecdf1f30f59bb55e3d461bcff50e9",
-      "size": 1789,
-      "executable": false
-    },
-    {
       "path": "Tests/AppWinkTests/AppIconFlashStyleTests.swift",
       "sha256": "09dc2e495f79199f48015e314322ca2ccb9a056dfe70dedfb3a162485765a1ae",
       "size": 503,
@@ -894,14 +906,14 @@
     },
     {
       "path": "Tests/AppWinkTests/AppModelTests.swift",
-      "sha256": "7a727de047c8d6def57160f0b7f6fc8c25ab8524293cf9a3747957a4095cca6d",
-      "size": 165250,
+      "sha256": "56c67ab99cb48ac0f961340c3d3db2a99ecb15479f94f199f0d33562a1c1aeda",
+      "size": 166634,
       "executable": false
     },
     {
       "path": "Tests/AppWinkTests/AppPresentationProbeTests.swift",
-      "sha256": "033d3e52e320162960feba0f6b9735b5d4336b42cbcf5e7512ee41cac9c1d8da",
-      "size": 2856,
+      "sha256": "0e1eaf198a7627ebadd7791b8317102ec006e7690015d5e691caaaffb943319d",
+      "size": 3713,
       "executable": false
     },
     {
@@ -924,14 +936,14 @@
     },
     {
       "path": "Tests/AppWinkTests/ApplicationToggleDecisionPolicyTests.swift",
-      "sha256": "dc635dca512c0d31eae93f27010748ba5b7aa8f31fd7a51a2d1a24ea57fbf290",
-      "size": 1323,
+      "sha256": "82281a1dbe8142a91eceb66afebb1ce3c5e9b9d6c2f836adfa254a529fb59885",
+      "size": 747,
       "executable": false
     },
     {
       "path": "Tests/AppWinkTests/ApplicationToggleServiceTests.swift",
-      "sha256": "2fb8ce6e3b562a9f9d3d66e5e00e87918ce63c5b533ab8d5a2547855d3aea519",
-      "size": 1746,
+      "sha256": "680cfadb599ba653b4c8a15ff671ed45831d3263e6e4189da6ef5b96ae5dc6c2",
+      "size": 2845,
       "executable": false
     },
     {
@@ -971,12 +983,6 @@
       "executable": false
     },
     {
-      "path": "Tests/AppWinkTests/FinderCurrentSpaceVisibilityPolicyTests.swift",
-      "sha256": "c2da661747d8e21ffeadfcf29bf9c8ea05c1a23f3d0da5c0ade397cede64c91a",
-      "size": 1089,
-      "executable": false
-    },
-    {
       "path": "Tests/AppWinkTests/FinderWindowServerWindowFilterTests.swift",
       "sha256": "91e966cd00c8536ef7a1671dcdf1d5e98f988a0f994ab204233f058d13ec07c0",
       "size": 965,
@@ -990,20 +996,44 @@
     },
     {
       "path": "Tests/AppWinkTests/HelpContentTests.swift",
-      "sha256": "5d9e0b678e8043ff804f14d1c56a1979773a9a63a382a4364ce6e8c86709fac6",
-      "size": 2457,
+      "sha256": "8e50951853fe4f7ffaa4e6be8cf35a121347f2dfecd81d8d8d509c89003763d0",
+      "size": 2791,
       "executable": false
     },
     {
       "path": "Tests/AppWinkTests/HiddenBarControllerTests.swift",
-      "sha256": "4d519376bd3a80f2dc21292632b5e95c1cc1c9b6cc0b01c8cc8483487b76f9a5",
-      "size": 3876,
+      "sha256": "4ef466f566f471d48ac6ee33b331d074b3cb4ba8dd10c1434d8271980a3e6abc",
+      "size": 2033,
+      "executable": false
+    },
+    {
+      "path": "Tests/AppWinkTests/HiddenBarLegacyEngineTests.swift",
+      "sha256": "19172daeed82d3409ea1d5adc1c549e04a855bb24b167c162576b88dce7dbb75",
+      "size": 2896,
+      "executable": false
+    },
+    {
+      "path": "Tests/AppWinkTests/HiddenBarNativeActivityTests.swift",
+      "sha256": "f6a79fd8ad75825c01e298f506eb3239b0f4115652d96714e885d5cdcdd79c42",
+      "size": 2337,
+      "executable": false
+    },
+    {
+      "path": "Tests/AppWinkTests/HiddenBarNativeEngineTests.swift",
+      "sha256": "8b0426832079f3b7b16cd19a0e0347d6cb95d293a11ffc3a84f3e41fb06643a6",
+      "size": 6715,
+      "executable": false
+    },
+    {
+      "path": "Tests/AppWinkTests/HiddenBarNativeInventoryTests.swift",
+      "sha256": "7ed342dbccce0c825530546f9988827854eb3990e0d88bf619cda02ed2a9bedb",
+      "size": 11111,
       "executable": false
     },
     {
       "path": "Tests/AppWinkTests/HiddenBarPresentationMetricsTests.swift",
-      "sha256": "2a92da4c53557628895c6e49d93bde450aa5f59c1af9a825a991dffab5aeafa1",
-      "size": 3182,
+      "sha256": "d81695d2d573706213fb49e90c9c7df27190ea6bbc992519571e59ff879ed2e6",
+      "size": 1027,
       "executable": false
     },
     {
@@ -1032,8 +1062,8 @@
     },
     {
       "path": "Tests/AppWinkTests/LocalizationCopyTests.swift",
-      "sha256": "1697185b49cc3df98e27f946d45c7c6384693d54f03b38908bc17147d5d00a77",
-      "size": 16495,
+      "sha256": "a1683c1c41f002290e5b9715fbc30be0a7be84a650701872ea313bfff9b571e3",
+      "size": 17854,
       "executable": false
     },
     {
@@ -1052,12 +1082,6 @@
       "path": "Tests/AppWinkTests/NetworkStatusItemControllerTests.swift",
       "sha256": "64b4b444a6291cdda0a7781430b8b0e64bf830ebebfa92ce5a696ae3f81abc0c",
       "size": 25018,
-      "executable": false
-    },
-    {
-      "path": "Tests/AppWinkTests/NonFinderCurrentSpaceVisibilityPolicyTests.swift",
-      "sha256": "a841520a1451af6dca98f1c793ff0b5679ce7b290e733e32789901c0be58cae0",
-      "size": 1125,
       "executable": false
     },
     {
@@ -1104,8 +1128,8 @@
     },
     {
       "path": "Tests/AppWinkTests/SettingsFeaturePresentationTests.swift",
-      "sha256": "43d639d8c873fa67f9335877deffbb166450659fed9e4fff616b8373c34a49c7",
-      "size": 10991,
+      "sha256": "052129fee2f57468a61759db47505ce32e723deb208557ba22778d2eec466ffe",
+      "size": 11306,
       "executable": false
     },
     {
@@ -1128,8 +1152,8 @@
     },
     {
       "path": "Tests/AppWinkTests/ToolboxCatalogTests.swift",
-      "sha256": "2b1934a48b44e0892aafe5a96806c542e432e930aeb057a9775b7a8c71badd20",
-      "size": 13272,
+      "sha256": "2496b0238d5fea6e8089ce100e2b2909a43a62f9aabbc4be293c4f68683f74bf",
+      "size": 13562,
       "executable": false
     },
     {
@@ -1146,20 +1170,20 @@
     },
     {
       "path": "docs/HIDDEN_BAR.md",
-      "sha256": "388aa9224ed7493cc83317a44dbd48345042369967e3471864bc34f7071e318d",
-      "size": 2367,
+      "sha256": "3d95d07e07a1d745e8b716badcb1d046b4bd7e81b715893d0474f19081c8f986",
+      "size": 3032,
       "executable": false
     },
     {
       "path": "docs/PUBLIC_GUIDE.md",
-      "sha256": "f9a20899494d758635ad7b44101d75b5f19cae687baace94d6a9775e0e7f7272",
-      "size": 7985,
+      "sha256": "8f3916fe72be0a978e85adf76885a4cefd35113639d7cedc75b6a7aa417575e8",
+      "size": 8081,
       "executable": false
     },
     {
       "path": "docs/README.md",
-      "sha256": "0859d801668ab03ad6a1cf8d3cc9769fc87b3011b22442c2d4196ca2bbd9b769",
-      "size": 511,
+      "sha256": "99be5297c1bcafb16e212a96b6efc402a0cde9f5a1822c9bcb69aae7de82f6a4",
+      "size": 557,
       "executable": false
     },
     {
@@ -1205,8 +1229,14 @@
       "executable": false
     },
     {
+      "path": "docs/releases/v0.1.48.md",
+      "sha256": "c378ba45010463f6292f039f4b294ba1e376b8baa1b1f58a205de07b3af9c5b1",
+      "size": 1983,
+      "executable": false
+    },
+    {
       "path": "version.env",
-      "sha256": "f74e11b9cd7d8e07f992149d0f385adfd3f5c33688f32d2619d7c90feb5236c4",
+      "sha256": "53c175c2eec1c326e4911f4535409332422601bd3b08848bcf422422c0282630",
       "size": 41,
       "executable": false
     }

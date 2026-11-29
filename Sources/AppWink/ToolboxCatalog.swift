@@ -5,7 +5,7 @@ struct ToolboxCatalogInput {
     let mouseWheelWindowsScrollEnabled: Bool
     let pressedKeysOverlayEnabled: Bool
     let virtualKeyboardEnabled: Bool
-    let hiddenBarEnabled: Bool
+    let hiddenBarStatus: SettingsFeatureStatus
     let networkStatusEnabled: Bool
     let hotKeyIconFlashEnabled: Bool
     let advancedHotkeysEnabled: Bool
@@ -23,6 +23,7 @@ struct ToolboxCatalogInput {
         pressedKeysOverlayEnabled: Bool,
         virtualKeyboardEnabled: Bool = true,
         hiddenBarEnabled: Bool = false,
+        hiddenBarSupported: Bool,
         networkStatusEnabled: Bool = false,
         hotKeyIconFlashEnabled: Bool,
         advancedHotkeysEnabled: Bool = false,
@@ -38,7 +39,13 @@ struct ToolboxCatalogInput {
         self.mouseWheelWindowsScrollEnabled = mouseWheelWindowsScrollEnabled
         self.pressedKeysOverlayEnabled = pressedKeysOverlayEnabled
         self.virtualKeyboardEnabled = virtualKeyboardEnabled
-        self.hiddenBarEnabled = hiddenBarEnabled
+        if !hiddenBarSupported {
+            self.hiddenBarStatus = .unavailable
+        } else if hiddenBarEnabled && HiddenBarAvailability.usesNative && !accessibilityPermissionGranted {
+            self.hiddenBarStatus = .permissionRequired
+        } else {
+            self.hiddenBarStatus = hiddenBarEnabled ? .enabled : .disabled
+        }
         self.networkStatusEnabled = networkStatusEnabled
         self.hotKeyIconFlashEnabled = hotKeyIconFlashEnabled
         self.advancedHotkeysEnabled = advancedHotkeysEnabled
@@ -153,12 +160,8 @@ enum ToolboxCatalog {
             ),
             ToolboxToggleRow(
                 kind: .hiddenBar,
-                isOn: input.hiddenBarEnabled,
-                status: featureStatus(
-                    kind: .hiddenBar,
-                    isOn: input.hiddenBarEnabled,
-                    accessibilityPermissionGranted: input.accessibilityPermissionGranted
-                )
+                isOn: input.hiddenBarStatus == .enabled || input.hiddenBarStatus == .permissionRequired,
+                status: input.hiddenBarStatus
             ),
             ToolboxToggleRow(
                 kind: .networkMonitor,

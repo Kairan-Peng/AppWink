@@ -35,7 +35,9 @@ struct SettingsFeatureDetailView: View {
             VStack(alignment: .leading, spacing: SettingsDesignTokens.Space.twenty) {
                 descriptionPanel
                 featureSection
-                detailSection
+                if row.status != .unavailable {
+                    detailSection
+                }
             }
             .padding(.top, SettingsDesignTokens.SettingsWindow.sectionContentTopPadding)
             .padding(.bottom, max(SettingsDesignTokens.Window.edgePadding, bottomBannerAvoidance))
@@ -48,7 +50,7 @@ struct SettingsFeatureDetailView: View {
     }
 
     private var descriptionPanel: some View {
-        let summary = localized(presentation.summaryKey)
+        let summary = localized(row.kind.summaryKey(hiddenBarSupported: model.hiddenBarSupported))
         let attributedSummary = (try? AttributedString(
             markdown: summary,
             options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)
@@ -89,6 +91,7 @@ struct SettingsFeatureDetailView: View {
                     .labelsHidden()
                     .toggleStyle(.switch)
                     .controlSize(.regular)
+                    .disabled(row.status == .unavailable)
             }
             .settingsListRowSurface()
 

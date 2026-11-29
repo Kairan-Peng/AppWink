@@ -35,8 +35,13 @@ let packageTargets: [Target] = (usesLocalSparkleArtifact
             name: "AppWinkCore",
             path: "Sources/AppWinkCore"),
         .target(
+            name: "HiddenBarNative",
+            path: "Sources/HiddenBarNative",
+            cSettings: [.define("HIDDENBAR_NATIVE_VISIBILITY", to: "1")]
+        ),
+        .target(
             name: "AppWinkRuntime",
-            dependencies: ["AppWinkCore"],
+            dependencies: ["AppWinkCore", "HiddenBarNative"],
             path: "Sources/AppWink"),
         .executableTarget(
             name: "AppWink",
