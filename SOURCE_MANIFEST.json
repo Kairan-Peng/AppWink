@@ -1,7 +1,7 @@
 {
   "version": "0.1.48",
   "build": 49,
-  "source_tree_sha256": "38eeb26597f3634d026477059ea8cee2e80b2247e5f8b47e8ee3e1611f47d0b5",
+  "source_tree_sha256": "6334d16262e30191f9eb39c997b52e4e49e7be82f3f58667c1ac341e28a5a565",
   "scope": "reviewed current source without prior Git history or internal operational records",
   "files": [
     {
@@ -132,13 +132,13 @@
     },
     {
       "path": "README.en.md",
-      "sha256": "3bc01b02f1c9d621aedaa133b1efd8bb4cd302b0b62c9211f328ce769958a753",
+      "sha256": "ba794e4cefac52e4450da0f68fb49d6819ae1b7959a87c3d82314bce4bbd4978",
       "size": 5915,
       "executable": false
     },
     {
       "path": "README.md",
-      "sha256": "646d530b85aabe04922eb00a926456e7cbe493a235eb903f023e93b472f69563",
+      "sha256": "9ce5526f6c9a934b306d7fd1742293fb6a4f4cd6400f5ba223b45e859149a9fa",
       "size": 5051,
       "executable": false
     },
