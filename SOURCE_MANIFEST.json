@@ -1,7 +1,7 @@
 {
   "version": "0.1.48",
   "build": 49,
-  "source_tree_sha256": "c0bc3e207c67532b8920b26c26c51888fb733c1689fafd80be92bd6a8f9e6150",
+  "source_tree_sha256": "38eeb26597f3634d026477059ea8cee2e80b2247e5f8b47e8ee3e1611f47d0b5",
   "scope": "reviewed current source without prior Git history or internal operational records",
   "files": [
     {
@@ -1002,8 +1002,8 @@
     },
     {
       "path": "Tests/AppWinkTests/HiddenBarControllerTests.swift",
-      "sha256": "4ef466f566f471d48ac6ee33b331d074b3cb4ba8dd10c1434d8271980a3e6abc",
-      "size": 2033,
+      "sha256": "ad64bcebdc09427a2b6c98d7c1155cdf8c22bde8bd1c38aefeaf63d47f5da649",
+      "size": 2205,
       "executable": false
     },
     {

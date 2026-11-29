@@ -17,7 +17,11 @@ final class HiddenBarControllerTests: XCTestCase {
     }
 
     func testNativeControllerOwnsOnlyTheExistingArrow() throws {
-        let controller = HiddenBarController(majorVersion: 27, nativeAvailable: true)
+        try XCTSkipUnless(
+            HiddenBarAvailability.usesNative && HiddenBarAvailability.isSupported(),
+            "The native status item integration requires the macOS 27 menu bar service."
+        )
+        let controller = HiddenBarController()
         defer { controller.teardown() }
         controller.setEnabled(true)
         let arrow = try XCTUnwrap(controller.arrowItem)
