@@ -740,6 +740,37 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(callbackCount, 0)
     }
 
+    func testUnsupportedHiddenBarStaysOffAndPreservesBothSavedPreferences() {
+        for savedPreference in [true, false] {
+            var writes = 0
+            let model = makeModel(
+                hiddenBarEnabled: savedPreference,
+                hiddenBarSupported: false,
+                configurationSaver: { _ in writes += 1 }
+            )
+            var settingsChanges = 0
+            model.hiddenBarSettingsDidChange = { settingsChanges += 1 }
+
+            model.setHiddenBarEnabled(true)
+            model.setHiddenBarEnabled(false)
+
+            XCTAssertFalse(model.hiddenBarEnabled)
+            XCTAssertFalse(model.hiddenBarRuntimeEnabled)
+            XCTAssertEqual(model.configuration.hiddenBarEnabled, savedPreference)
+            XCTAssertEqual(writes, 0)
+            XCTAssertEqual(settingsChanges, 0)
+
+            let snapshot = model.toolboxSnapshot(
+                automaticUpdateChecksEnabled: false,
+                showsAutomaticUpdateChecksControl: false,
+                canCheckForUpdates: false,
+                showsCheckForUpdatesAction: false
+            )
+            let row = snapshot.featureRows.first { $0.kind == .hiddenBar }
+            XCTAssertEqual(row, ToolboxToggleRow(kind: .hiddenBar, isOn: false, status: .unavailable))
+        }
+    }
+
     func testSetHiddenBarDisabledUpdatesStatusAndCallback() {
         let model = makeModel(hiddenBarEnabled: true)
         var callbackCount = 0
@@ -4003,6 +4034,7 @@ final class AppModelTests: XCTestCase {
         virtualKeyboardEnabled: Bool = true,
         virtualKeyboardRevealDelay: TimeInterval = VirtualKeyboardRevealDelay.defaultValue,
         hiddenBarEnabled: Bool = false,
+        hiddenBarSupported: Bool = true,
         networkStatusEnabled: Bool = false,
         hotKeyIconFlashEnabled: Bool = false,
         advancedHotkeysEnabled: Bool = false,
@@ -4062,6 +4094,7 @@ final class AppModelTests: XCTestCase {
             hotkeyGuideStore: hotkeyGuideStore,
             performanceDiagnosticsRecorder: performanceDiagnosticsRecorder,
             localizationManager: .shared,
+            hiddenBarSupported: hiddenBarSupported,
             accessibilityPermissionStatusProvider:
                 accessibilityPermissionStatusProvider ?? {
                     accessibilityPermissionGranted

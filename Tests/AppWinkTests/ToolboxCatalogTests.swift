@@ -39,7 +39,8 @@ final class ToolboxCatalogTests: XCTestCase {
         ))
 
         XCTAssertEqual(snapshot.featureRows.map(\.isOn), [true, false, true, false, true, false, false, true])
-        XCTAssertEqual(snapshot.featureRows.map(\.status), [.permissionRequired, .disabled, .permissionRequired, .disabled, .enabled, .disabled, .disabled, .enabled])
+        let hiddenBarStatus: SettingsFeatureStatus = HiddenBarAvailability.usesNative ? .permissionRequired : .enabled
+        XCTAssertEqual(snapshot.featureRows.map(\.status), [.permissionRequired, .disabled, .permissionRequired, .disabled, hiddenBarStatus, .disabled, .disabled, .enabled])
     }
 
     func testBuildMarksEnabledAccessibilityFeaturesPermissionRequiredWhenPermissionIsMissing() {
@@ -57,9 +58,10 @@ final class ToolboxCatalogTests: XCTestCase {
             canCheckForUpdates: true
         ))
 
+        let hiddenBarStatus: SettingsFeatureStatus = HiddenBarAvailability.usesNative ? .permissionRequired : .enabled
         XCTAssertEqual(
             snapshot.featureRows.map(\.status),
-            [.permissionRequired, .permissionRequired, .permissionRequired, .enabled, .enabled, .enabled, .enabled, .enabled]
+            [.permissionRequired, .permissionRequired, .permissionRequired, .enabled, hiddenBarStatus, .enabled, .enabled, .enabled]
         )
     }
 
@@ -286,6 +288,7 @@ final class ToolboxCatalogTests: XCTestCase {
             pressedKeysOverlayEnabled: pressedKeysOverlayEnabled,
             virtualKeyboardEnabled: virtualKeyboardEnabled,
             hiddenBarEnabled: hiddenBarEnabled,
+            hiddenBarSupported: true,
             networkStatusEnabled: networkStatusEnabled,
             hotKeyIconFlashEnabled: hotKeyIconFlashEnabled,
             advancedHotkeysEnabled: advancedHotkeysEnabled,

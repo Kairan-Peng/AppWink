@@ -191,6 +191,18 @@ final class LocalizationCopyTests: XCTestCase {
             (.settingsSectionAboutUpdates, "About & Updates", "关于与更新"),
             (.settingsFeatureStatusEnabled, "Enabled", "已启用"),
             (.settingsFeatureStatusDisabled, "Disabled", "未启用"),
+            (.hiddenBarUnavailable,
+             "This version of macOS does not provide the menu bar visibility service AppWink needs.",
+             "当前系统未提供 AppWink 所需的菜单栏隐藏服务。"),
+            (.hiddenBarNativeSummary,
+             "Click the arrow to show or hide apps. AppWink needs Accessibility access and must run from the Applications folder. The bar stays expanded while a camera or microphone is in use.",
+             "点击箭头可展开或收起应用图标。请从“应用程序”文件夹运行 AppWink，并开启辅助功能权限。摄像头或麦克风使用期间，菜单栏保持展开。"),
+            (.hiddenBarNativeArrange,
+             "Command-drag all of an app’s icons to the hidden side of the arrow. If any icon stays on the visible side, the whole app stays visible.",
+             "按住 Command，把同一应用的所有图标拖到箭头左侧即可收起。只要有一个留在右侧，该应用的所有图标就会保持可见。"),
+            (.hiddenBarPermissionRequired,
+             "Allow Accessibility in System Settings so AppWink can locate menu bar items.",
+             "请在系统设置中允许辅助功能，以便 AppWink 识别菜单栏图标的位置。"),
             (.settingsFeatureStatusPermissionRequired, "Permission Required", "需要权限"),
             (.settingsFeatureEnable, "Enable This Feature", "启用此功能"),
             (.settingsFeatureSettingsSection, "Settings", "设置"),
@@ -237,8 +249,8 @@ final class LocalizationCopyTests: XCTestCase {
             (.settingsFeatureMenuBarArrow, "Menu Bar Arrow", "菜单栏箭头"),
             (
                 .settingsFeatureCommandDragAcrossMarker,
-                "Command-drag items across the boundary marker. Items on the left are hidden; items on the right stay visible.",
-                "按住 Command 将图标拖过分界线；左侧图标会隐藏，右侧图标保持显示。"
+                "Hold Command and drag an icon to the left of the vertical line to hide it, or to the right of the arrow to keep it visible.",
+                "按住 Command，把要隐藏的图标拖到竖线左侧，把要保留的图标拖到箭头右侧。"
             ),
             (.settingsFeatureThirtySeconds, "30 Seconds", "30 秒"),
             (
@@ -266,10 +278,10 @@ final class LocalizationCopyTests: XCTestCase {
             (.settingsFeatureAboutPoint45Seconds, "About 0.45 Seconds", "约 0.45 秒"),
             (
                 .settingsFeatureActivityMonitorBehavior,
-                "Show when inactive; hide when frontmost in a normal window.",
-                "未在前台时显示；在普通窗口前台时隐藏。"
+                "Show Activity Monitor when inactive. Hide it when it is frontmost and has an open window.",
+                "活动监视器在后台时显示，在前台且有已打开的窗口时隐藏。"
             ),
-            (.settingsFeatureActivityMonitorFullscreenNoOp, "Repeated triggers do nothing.", "重复触发时不执行操作。"),
+            (.settingsFeatureActivityMonitorFullscreenNoOp, "Request Hide from macOS.", "使用 macOS 的隐藏操作。"),
         ]
 
         for language in [AppLanguage.english, .chinese] {
@@ -314,7 +326,7 @@ final class LocalizationCopyTests: XCTestCase {
             .hotkeyGuideTitle,
             .hotkeyGuideDismiss,
         ] + AppHelpContent.hotkeyUsageKeys +
-            AppHelpContent.featureNotes.flatMap { [$0.titleKey, $0.bodyKey] }
+            AppHelpContent.featureNotes(hiddenBarSupported: true).flatMap { [$0.titleKey, $0.bodyKey] }
 
         for key in keys {
             let value = LocalizationManager.shared.string(for: key)

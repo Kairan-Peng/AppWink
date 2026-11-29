@@ -32,6 +32,7 @@ final class SettingsFeaturePresentationTests: XCTestCase {
     func testStatusAndSectionKindsUseExpectedLocalizationKeys() {
         XCTAssertEqual(SettingsFeatureStatus.enabled.localizationKey, .settingsFeatureStatusEnabled)
         XCTAssertEqual(SettingsFeatureStatus.disabled.localizationKey, .settingsFeatureStatusDisabled)
+        XCTAssertEqual(SettingsFeatureStatus.unavailable.localizationKey, .unavailable)
         XCTAssertEqual(SettingsFeatureStatus.permissionRequired.localizationKey, .settingsFeatureStatusPermissionRequired)
         XCTAssertEqual(SettingsFeatureDetailSectionKind.settings.titleKey, .settingsFeatureSettingsSection)
         XCTAssertEqual(SettingsFeatureDetailSectionKind.howItWorks.titleKey, .settingsFeatureHowItWorksSection)
@@ -67,14 +68,9 @@ final class SettingsFeaturePresentationTests: XCTestCase {
     }
 
     func testAccessibilityDependentFeaturesAreExact() {
-        XCTAssertEqual(
-            ToolboxToggleKind.allCases.filter(\.requiresAccessibilityPermission),
-            [
-                .windowsStyleCut,
-                .mouseWheelWindowsScroll,
-                .pressedKeysOverlay,
-            ]
-        )
+        var expected: [ToolboxToggleKind] = [.windowsStyleCut, .mouseWheelWindowsScroll, .pressedKeysOverlay]
+        if HiddenBarAvailability.usesNative { expected.append(.hiddenBar) }
+        XCTAssertEqual(ToolboxToggleKind.allCases.filter(\.requiresAccessibilityPermission), expected)
     }
 
     func testPermissionMessagesMatchAccessibilityDependentFeatures() {
@@ -85,7 +81,7 @@ final class SettingsFeaturePresentationTests: XCTestCase {
         )
         XCTAssertEqual(ToolboxToggleKind.pressedKeysOverlay.permissionMessageKey, .pressedKeysOverlayPermissionRequired)
         XCTAssertNil(ToolboxToggleKind.virtualKeyboard.permissionMessageKey)
-        XCTAssertNil(ToolboxToggleKind.hiddenBar.permissionMessageKey)
+        XCTAssertEqual(ToolboxToggleKind.hiddenBar.permissionMessageKey, HiddenBarAvailability.usesNative ? .hiddenBarPermissionRequired : nil)
         XCTAssertNil(ToolboxToggleKind.networkMonitor.permissionMessageKey)
         XCTAssertNil(ToolboxToggleKind.hotKeyIconFlash.permissionMessageKey)
         XCTAssertNil(ToolboxToggleKind.advancedHotkeys.permissionMessageKey)
@@ -157,13 +153,13 @@ final class SettingsFeaturePresentationTests: XCTestCase {
             SettingsFeaturePresentation(
                 systemImage: HiddenBarPresentationMetrics.settingsRowIconSystemName,
                 titleKey: .hiddenBar,
-                summaryKey: .toolboxHiddenBarSummary,
+                summaryKey: HiddenBarAvailability.usesNative ? .hiddenBarNativeSummary : .toolboxHiddenBarSummary,
                 sectionKind: .howItWorks,
                 rows: [
                     .value(labelKey: .settingsFeatureControl, value: .localized(.settingsFeatureMenuBarArrow)),
                     .value(
                         labelKey: .settingsFeatureArrangeItems,
-                        value: .localized(.settingsFeatureCommandDragAcrossMarker)
+                        value: .localized(HiddenBarAvailability.usesNative ? .hiddenBarNativeArrange : .settingsFeatureCommandDragAcrossMarker)
                     ),
                     .value(labelKey: .settingsFeatureAutoCollapse, value: .localized(.settingsFeatureThirtySeconds)),
                 ]

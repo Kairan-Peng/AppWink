@@ -21,6 +21,38 @@ The complete GPL version 3 text is in [LICENSE](LICENSE). Third-party components
 retain their own copyrights and license terms below. These files are also
 included in the packaged app's Contents/Resources directory.
 
+## Hidden Bar 1.13.4
+
+AppWink includes the native menu bar visibility bridge and adapts the menu item
+inventory, activity monitoring, and menu bar controls from Hidden Bar, revision
+`45966562c4678062ac74bd228e18a46512780004`.
+[Upstream source](https://github.com/consolelabs/hidden/tree/v1.13.4).
+
+```text
+MIT License
+
+Copyright (c) 2019 Dwarves Foundation
+Copyright (c) 2026 Console Labs
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## Sparkle 2.9.1
 
 AppWink uses [Sparkle](https://sparkle-project.org/) for software updates.

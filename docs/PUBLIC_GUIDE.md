@@ -8,6 +8,7 @@ signing, Apple notarization and Sparkle signatures remain security boundaries.
 
 - `Sources/AppWinkCore`: configuration, targets, shortcuts, persistence and localization.
 - `Sources/AppWink`: shared runtime, AppModel, controllers, services and views.
+- `Sources/HiddenBarNative`: upstream menu bar visibility bridge for the macOS 27 direct build.
 - `Sources/AppWinkDirect`: the AppWink executable and Sparkle driver.
 - `Tests/AppWinkCoreTests` / `Tests/AppWinkTests`: model and runtime regression tests.
 - `Tests/ReleaseToolingTests`: trusted release-ref checks using Python 3's standard library and disposable Git repositories.
@@ -146,4 +147,4 @@ service operational until affected users have a working free upgrade path.
 
 Report security problems following [SECURITY.md](../SECURITY.md). Review the
 [license](../LICENSE), [third-party notices](../THIRD_PARTY_NOTICES.md) and
-[release notes](releases/v0.1.47.md) before distribution.
+[release notes](releases/v0.1.48.md) before distribution.

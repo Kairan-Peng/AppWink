@@ -25,13 +25,15 @@ Hold `⌥ Option` to see your app bindings right on the keyboard. Find an app at
 ## Features
 
 - Assign global shortcuts to individual apps, folders, and files, using the default `⌥ + letter/number` combinations or optional advanced combinations.
-- Bring an app to the foreground, or hide it when triggered again while its normal window is in front; preserve system behavior for full-screen and Split View windows.
+- Press an app’s hotkey to bring it forward. When the app has focus and an open window, press again to request the same app-wide Hide action as the Dock.
 - Open folders and files with the system default or an app you choose, with access saved through local bookmarks.
 - Hold Option to show a virtual keyboard; optionally display pressed keys and hotkey icon hints.
 - Windows-style mouse scrolling, Finder Cut, menu bar icon hiding, and network speed display.
 - Chinese and English, system/light/dark appearance, launch at login, and Sparkle automatic updates.
 
 AppWink has a focused hotkey configuration window and a separate Settings window.
+
+On macOS 27, run AppWink from Applications and grant Accessibility access. Expand the menu bar, then Command-drag the icons you want to hide to the left of the arrow. Keep other icons on its right. Icons owned by one app show and hide together. On macOS 14–26, the vertical divider marks the boundary. [Menu bar guide](docs/HIDDEN_BAR.md)
 
 ## System requirements and installation
 

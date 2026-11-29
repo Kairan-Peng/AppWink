@@ -203,8 +203,15 @@ final class AppController: ObservableObject {
     private func scheduleInitialMenuBarRuntimeRefresh() {
         Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 100_000_000)
-            self?.refreshHiddenBarRuntime()
-            self?.refreshNetworkStatusRuntime()
+            // MenuBarAgent can restore a hidden unnamed slot before AppKit assigns
+            // autosaveName. Keep the network item in its pre-native launch slot.
+            if HiddenBarAvailability.usesNative {
+                self?.refreshNetworkStatusRuntime()
+                self?.refreshHiddenBarRuntime()
+            } else {
+                self?.refreshHiddenBarRuntime()
+                self?.refreshNetworkStatusRuntime()
+            }
         }
     }
 

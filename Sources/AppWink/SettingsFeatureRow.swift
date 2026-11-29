@@ -51,7 +51,7 @@ struct SettingsFeatureRow: View {
 
     private var statusColor: Color {
         switch row.status {
-        case .enabled, .disabled:
+        case .enabled, .disabled, .unavailable:
             return .secondary
         case .permissionRequired:
             return .orange

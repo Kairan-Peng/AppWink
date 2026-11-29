@@ -73,7 +73,7 @@
 "settings.feature.bottomCenterActiveDisplay" = "Bottom Center of the Active Display";
 "settings.feature.holdOption" = "Hold ⌥";
 "settings.feature.menuBarArrow" = "Menu Bar Arrow";
-"settings.feature.commandDragAcrossMarker" = "Command-drag items across the boundary marker. Items on the left are hidden; items on the right stay visible.";
+"settings.feature.commandDragAcrossMarker" = "Hold Command and drag an icon to the left of the vertical line to hide it, or to the right of the arrow to keep it visible.";
 "settings.feature.thirtySeconds" = "30 Seconds";
 "settings.feature.menuBarUploadAboveDownload" = "Menu Bar, upload above download";
 "settings.feature.primaryNetworkInterface" = "Current primary network interface";
@@ -81,8 +81,8 @@
 "settings.feature.appWinkHotkeysOnly" = "AppWink Hotkeys Only";
 "settings.feature.targetAppIconScreenCenter" = "Target App Icon at Screen Center";
 "settings.feature.aboutPoint45Seconds" = "About 0.45 Seconds";
-"settings.feature.activityMonitorBehavior" = "Show when inactive; hide when frontmost in a normal window.";
-"settings.feature.activityMonitorFullscreenNoOp" = "Repeated triggers do nothing.";
+"settings.feature.activityMonitorBehavior" = "Show Activity Monitor when inactive. Hide it when it is frontmost and has an open window.";
+"settings.feature.activityMonitorFullscreenNoOp" = "Request Hide from macOS.";
 "settings.feature.advancedHotkeysCombinations" = "One or more of ⌘, ⌥, ⌃, ⇧ + A–Z, 0–9, or ` - = [ ] ; ' , . / \\";
 
 /* Settings */
@@ -93,7 +93,11 @@
 "toolbox.mouseWheelWindowsScrollSummary" = "Reverse and smooth physical mouse wheel scrolling without changing trackpad or Magic Mouse continuous scrolling.";
 "toolbox.pressedKeysOverlaySummary" = "Show the currently pressed key combination in a bottom-centered overlay.";
 "toolbox.virtualKeyboardSummary" = "Show the virtual keyboard for enabled hotkey bindings after holding Option for the configured duration.";
-"toolbox.hiddenBarSummary" = "When expanded, only icons to the left of the vertical marker are hidden. Hold Command and drag menu bar icons left of the marker; icons to its right stay visible.";
+"toolbox.hiddenBarSummary" = "Click the menu bar arrow to expand. Hold Command and drag the icons you want to hide to the left of the vertical line. Keep other icons to the right of the arrow.";
+"toolbox.hiddenBarUnavailable" = "This version of macOS does not provide the menu bar visibility service AppWink needs.";
+"toolbox.hiddenBarNativeSummary" = "Click the arrow to show or hide apps. AppWink needs Accessibility access and must run from the Applications folder. The bar stays expanded while a camera or microphone is in use.";
+"toolbox.hiddenBarNativeArrange" = "Command-drag all of an app’s icons to the hidden side of the arrow. If any icon stays on the visible side, the whole app stays visible.";
+"toolbox.hiddenBarPermissionRequired" = "Allow Accessibility in System Settings so AppWink can locate menu bar items.";
 "toolbox.networkMonitorSummary" = "Shows live upload and download speeds in the menu bar.";
 "toolbox.hotKeyIconFlashSummary" = "Briefly show the target app icon at the center of the screen when an AppWink hotkey fires.";
 "toolbox.activityMonitorSummary" = "Use fixed hotkey `⌃⌘.` to toggle Activity Monitor with the same behavior as normal AppWink hotkeys.";
@@ -188,7 +192,7 @@
 "help.hotkeyUsage.notConfigured" = "Newly added targets start as Not Configured and do not register global hotkeys.";
 "help.hotkeyUsage.chooseTarget" = "Click Add and choose an application, folder, or file to bind.";
 "help.hotkeyUsage.recordShortcut" = "Click the shortcut field, then press a letter or number to record it. Delete or Backspace clears the shortcut.";
-"help.hotkeyUsage.applicationToggle" = "Application hotkeys activate an unfocused app or hide it when it is focused with a normal visible window.";
+"help.hotkeyUsage.applicationToggle" = "Press an app’s hotkey to activate it. When it has focus and an open window, the hotkey asks macOS to hide the app just as the Dock does.";
 "help.hotkeyUsage.finderNewTab" = "Folders open through macOS just as they do when double-clicked in Finder.";
 "help.hotkeyUsage.fileSystemDefault" = "Files open with the current system default application on every trigger.";
 "help.hotkeyUsage.selectedApplication" = "Folders and files can instead open with a selected application.";

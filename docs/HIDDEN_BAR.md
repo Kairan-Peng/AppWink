@@ -1,41 +1,48 @@
-# Hidden Bar placement
+# Hidden Bar
 
-The separator must stay to the left of the arrow. Otherwise its expanded width
-can hide Hidden Bar's own control when the bar collapses.
+## macOS 27 direct build
 
-The repair uses new stable autosave identities for this pair on macOS 27 and
-later, avoiding an older inverted arrangement. Positions reset once; hold
-Command and drag the icons you want hidden to the separator's left afterward.
-Older macOS versions keep their existing identities. App configuration, the
-main menu item, network item and other applications' preferences are preserved.
+Run AppWink from `/Applications`, enable **Hide Menu Bar** in Settings and
+grant AppWink Accessibility access in **System Settings → Privacy & Security →
+Accessibility**. Click the arrow to expand the bar. In a left-to-right layout,
+Command-drag the icons you want to hide to the left of the arrow and keep other
+icons on the right. Directions reverse on a right-to-left menu bar. To hide
+several adjacent icons, you can move the arrow past them.
 
-Both items start compact; collapse is queued for the next main-queue turn.
-Disablement, replacement or a user action invalidates stale queued work. This
-queue boundary does not prove MenuBarAgent has finished placing the items.
+AppWink uses the direct build’s position-based grouping. It reads the
+arrangement again when you collapse. Click the arrow to collapse, or allow
+30 seconds after expanding. All icons owned by one app hide together. If one of its icons is on the visible
+side, that app stays visible. macOS controls the overflow chevron (`«`) when a
+display has too little space. A narrow built-in display can show the chevron
+while a wider external display shows all its icons.
 
-## Manual acceptance before release
+AppWink reads positions through Accessibility and uses the private macOS menu
+bar visibility service used by the upstream direct build. It checks that the
+service exists before enabling the feature. If AppWink cannot locate its arrow
+or honor the arrangement, it leaves the bar expanded. Expand to release the
+restriction and see the icons again. Turning off the feature or quitting
+AppWink also releases it. [Upstream manual](https://github.com/consolelabs/hidden/blob/v1.13.4/docs/MANUAL.md#macos-27-direct-download-build)
 
-Use an isolated QA bundle/defaults domain. Expand an existing menu-bar manager
-first, because its pusher can also hide the QA app's new icons.
+Camera or microphone use temporarily expands the bar so the macOS privacy
+indicator remains visible. This check does not detect screen recording.
+Clicking the clock while collapsed temporarily reveals the bar for Notification
+Center. macOS may hide certain system extras, including Focus and Now Playing,
+while the restriction is active. macOS can also hide the icon of an app
+installed outside `/Applications`, including in `~/Applications`, even when
+AppWink requests that it stay visible. To keep one of these apps visible,
+quit it, move it to the system Applications folder and open it there.
+While the bar is expanded, check that its icon is on the visible side of the
+arrow. macOS can give a relocated app a new slot.
 
-- Confirm expanded order is separator-left, arrow-right.
-- Click repeatedly and wait for 30-second automatic collapse. The arrow must
-  remain visible and reachable, including after restart and disable/re-enable.
-- Disable during initial installation and expand before queued collapse;
-  deferred work must not restore removed items or override the user's action.
-- Check notch, auto-hide and multiple-display layouts.
+## macOS 14–26
 
-Controller tests cover compact installation, queued collapse, stable placement
-identities and cancellation. They do not verify visible ordering.
+Click the arrow to expand. In a left-to-right layout, Command-drag the icons
+you want to hide to the left of the vertical divider. Keep other icons to the
+right of the arrow. The divider must be on the hidden side of the arrow.
+Directions reverse on a right-to-left menu bar. Click the arrow to collapse
+manually or wait 30 seconds after expanding.
 
-Focused verification on macOS 27.0.1 passed using the actual repaired controller
-in an isolated host: visible order, manual and 30-second automatic collapse,
-restart and disable/re-enable. The arrow remained reachable on the notched
-display. The full 563 XCTest cases and build passed. The original installed app
-was restored afterward with identical configuration data. Multiple displays,
-full auto-hide and wider hardware still require separate verification.
-
-Apple documents [leftward status-item insertion](https://developer.apple.com/documentation/appkit/nsstatusbar/system),
-[autosave identities](https://developer.apple.com/documentation/appkit/nsstatusitem/autosavename-swift.property)
-and that [isVisible](https://developer.apple.com/documentation/appkit/nsstatusitem/isvisible)
-can remain true when insufficient space hides an item.
+The divider returns to 20 points on expansion. When collapsed, it uses twice
+the widest attached display's full width, bounded to 500–10,000 points. The
+controller updates its width when displays change and waits for AppKit to
+restore the two saved positions at startup. [Upstream legacy engine](https://github.com/consolelabs/hidden/blob/v1.13.4/hidden/Features/StatusBar/Engine/LegacyLengthEngine.swift) · [MIT attribution](../THIRD_PARTY_NOTICES.md)

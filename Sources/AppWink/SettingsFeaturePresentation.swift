@@ -3,6 +3,7 @@ import AppWinkCore
 enum SettingsFeatureStatus: Equatable {
     case enabled
     case disabled
+    case unavailable
     case permissionRequired
 
     var localizationKey: LocalizationKey {
@@ -11,6 +12,8 @@ enum SettingsFeatureStatus: Equatable {
             return .settingsFeatureStatusEnabled
         case .disabled:
             return .settingsFeatureStatusDisabled
+        case .unavailable:
+            return .unavailable
         case .permissionRequired:
             return .settingsFeatureStatusPermissionRequired
         }
@@ -50,6 +53,10 @@ struct SettingsFeaturePresentation: Equatable {
 }
 
 extension ToolboxToggleKind {
+    func summaryKey(hiddenBarSupported: Bool) -> LocalizationKey {
+        self == .hiddenBar && !hiddenBarSupported ? .hiddenBarUnavailable : presentation.summaryKey
+    }
+
     var requiresAccessibilityPermission: Bool {
         permissionMessageKey != nil
     }
@@ -62,7 +69,9 @@ extension ToolboxToggleKind {
             return .mouseWheelWindowsScrollPermissionRequired
         case .pressedKeysOverlay:
             return .pressedKeysOverlayPermissionRequired
-        case .virtualKeyboard, .hiddenBar, .networkMonitor, .hotKeyIconFlash, .advancedHotkeys:
+        case .hiddenBar:
+            return HiddenBarAvailability.usesNative ? .hiddenBarPermissionRequired : nil
+        case .virtualKeyboard, .networkMonitor, .hotKeyIconFlash, .advancedHotkeys:
             return nil
         }
     }
@@ -125,13 +134,13 @@ extension ToolboxToggleKind {
             return SettingsFeaturePresentation(
                 systemImage: HiddenBarPresentationMetrics.settingsRowIconSystemName,
                 titleKey: .hiddenBar,
-                summaryKey: .toolboxHiddenBarSummary,
+                summaryKey: HiddenBarAvailability.usesNative ? .hiddenBarNativeSummary : .toolboxHiddenBarSummary,
                 sectionKind: .howItWorks,
                 rows: [
                     .value(labelKey: .settingsFeatureControl, value: .localized(.settingsFeatureMenuBarArrow)),
                     .value(
                         labelKey: .settingsFeatureArrangeItems,
-                        value: .localized(.settingsFeatureCommandDragAcrossMarker)
+                        value: .localized(HiddenBarAvailability.usesNative ? .hiddenBarNativeArrange : .settingsFeatureCommandDragAcrossMarker)
                     ),
                     .value(labelKey: .settingsFeatureAutoCollapse, value: .localized(.settingsFeatureThirtySeconds)),
                 ]

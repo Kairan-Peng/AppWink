@@ -3,6 +3,7 @@ import AppWinkCore
 
 /// Settings 详情页现在只承载帮助内容。
 struct ToolboxDetailView: View {
+    @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var localizationManager: LocalizationManager
     @Environment(\.settingsBottomBannerAvoidance) private var bottomBannerAvoidance
 
@@ -33,7 +34,7 @@ struct ToolboxDetailView: View {
 
             helpSection(title: localized(.helpFeatureNotesTitle)) {
                 VStack(alignment: .leading, spacing: 12) {
-                    ForEach(AppHelpContent.featureNotes, id: \.titleKey) { note in
+                    ForEach(AppHelpContent.featureNotes(hiddenBarSupported: model.hiddenBarSupported), id: \.titleKey) { note in
                         VStack(alignment: .leading, spacing: 4) {
                             Text(localized(note.titleKey))
                                 .font(.callout.weight(.semibold))

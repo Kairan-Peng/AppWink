@@ -44,17 +44,22 @@ final class HelpContentTests: XCTestCase {
 
     func testFeatureNotesUseSettingsFeatureTitleKeys() {
         XCTAssertEqual(
-            AppHelpContent.featureNotes,
+            AppHelpContent.featureNotes(hiddenBarSupported: true),
             [
                 HelpFeatureNote(titleKey: .windowsStyleCut, bodyKey: .toolboxWindowsStyleCutSummary),
                 HelpFeatureNote(titleKey: .mouseWheelWindowsScroll, bodyKey: .toolboxMouseWheelWindowsScrollSummary),
                 HelpFeatureNote(titleKey: .pressedKeysOverlay, bodyKey: .toolboxPressedKeysOverlaySummary),
                 HelpFeatureNote(titleKey: .virtualKeyboard, bodyKey: .toolboxVirtualKeyboardSummary),
-                HelpFeatureNote(titleKey: .hiddenBar, bodyKey: .toolboxHiddenBarSummary),
+                HelpFeatureNote(titleKey: .hiddenBar, bodyKey: HiddenBarAvailability.usesNative ? .hiddenBarNativeSummary : .toolboxHiddenBarSummary),
                 HelpFeatureNote(titleKey: .networkMonitor, bodyKey: .toolboxNetworkMonitorSummary),
                 HelpFeatureNote(titleKey: .hotKeyIconFlash, bodyKey: .toolboxHotKeyIconFlashSummary),
                 HelpFeatureNote(titleKey: .advancedHotkeys, bodyKey: .toolboxAdvancedHotkeysSummary),
             ]
         )
+    }
+
+    func testHelpExplainsWhyHiddenBarIsUnavailableOnNewerSystems() {
+        let note = AppHelpContent.featureNotes(hiddenBarSupported: false).first { $0.titleKey == .hiddenBar }
+        XCTAssertEqual(note?.bodyKey, .hiddenBarUnavailable)
     }
 }
