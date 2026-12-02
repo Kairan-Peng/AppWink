@@ -14,7 +14,7 @@ public struct AppConfiguration: Codable, Equatable, Sendable {
     public var appearanceMode: AppAppearanceMode
     public var windowsStyleCutEnabled: Bool
     public var pressedKeysOverlayEnabled: Bool
-    public var advancedHotkeysEnabled: Bool
+    public private(set) var hotkeyModifiers: AppShortcutModifiers
     public var activityMonitorHotKeyEnabled: Bool
     public var hotKeyIconFlashEnabled: Bool
     public var hiddenBarEnabled: Bool
@@ -29,7 +29,7 @@ public struct AppConfiguration: Codable, Equatable, Sendable {
         appearanceMode: AppAppearanceMode = .system,
         windowsStyleCutEnabled: Bool = false,
         pressedKeysOverlayEnabled: Bool = false,
-        advancedHotkeysEnabled: Bool = false,
+        hotkeyModifiers: AppShortcutModifiers = .option,
         activityMonitorHotKeyEnabled: Bool = false,
         hotKeyIconFlashEnabled: Bool = false,
         hiddenBarEnabled: Bool = false,
@@ -43,7 +43,7 @@ public struct AppConfiguration: Codable, Equatable, Sendable {
         self.appearanceMode = appearanceMode
         self.windowsStyleCutEnabled = windowsStyleCutEnabled
         self.pressedKeysOverlayEnabled = pressedKeysOverlayEnabled
-        self.advancedHotkeysEnabled = advancedHotkeysEnabled
+        self.hotkeyModifiers = hotkeyModifiers.isValidHotkeySelection ? hotkeyModifiers : .option
         self.activityMonitorHotKeyEnabled = activityMonitorHotKeyEnabled
         self.hotKeyIconFlashEnabled = hotKeyIconFlashEnabled
         self.hiddenBarEnabled = hiddenBarEnabled
@@ -51,6 +51,20 @@ public struct AppConfiguration: Codable, Equatable, Sendable {
         self.mouseWheelWindowsScrollEnabled = mouseWheelWindowsScrollEnabled
         self.virtualKeyboardEnabled = virtualKeyboardEnabled
         self.virtualKeyboardRevealDelay = VirtualKeyboardRevealDelay.normalized(virtualKeyboardRevealDelay)
+        applyHotkeyModifiers()
+    }
+
+    public mutating func setHotkeyModifiers(_ modifiers: AppShortcutModifiers) {
+        guard modifiers.isValidHotkeySelection else { return }
+        hotkeyModifiers = modifiers
+        applyHotkeyModifiers()
+    }
+
+    private mutating func applyHotkeyModifiers() {
+        for index in bindings.indices where bindings[index].source == .user {
+            guard let shortcut = bindings[index].shortcut, shortcut.modifiers != hotkeyModifiers else { continue }
+            bindings[index].shortcut = AppShortcut(keyCode: shortcut.keyCode, modifiers: hotkeyModifiers)
+        }
     }
 
     public func containsBinding(
@@ -138,7 +152,7 @@ public struct AppConfiguration: Codable, Equatable, Sendable {
         case appearanceMode
         case windowsStyleCutEnabled
         case pressedKeysOverlayEnabled
-        case advancedHotkeysEnabled
+        case hotkeyModifiers
         case activityMonitorHotKeyEnabled
         case hotKeyIconFlashEnabled
         case hiddenBarEnabled
@@ -163,10 +177,8 @@ public struct AppConfiguration: Codable, Equatable, Sendable {
             Bool.self,
             forKey: .pressedKeysOverlayEnabled
         ) ?? false
-        self.advancedHotkeysEnabled = try container.decodeIfPresent(
-            Bool.self,
-            forKey: .advancedHotkeysEnabled
-        ) ?? false
+        let storedModifiers = try container.decodeIfPresent(AppShortcutModifiers.self, forKey: .hotkeyModifiers)
+        self.hotkeyModifiers = storedModifiers.flatMap { $0.isValidHotkeySelection ? $0 : nil } ?? .option
         self.activityMonitorHotKeyEnabled = try container.decodeIfPresent(
             Bool.self,
             forKey: .activityMonitorHotKeyEnabled
@@ -203,6 +215,7 @@ public struct AppConfiguration: Codable, Equatable, Sendable {
                 [HotkeyBinding].self,
                 forKey: .bindings
             )
+            applyHotkeyModifiers()
             return
         }
 
@@ -220,6 +233,7 @@ public struct AppConfiguration: Codable, Equatable, Sendable {
         } else {
             self.bindings = []
         }
+        applyHotkeyModifiers()
     }
 
     /// 持久化时始终写回新版结构，确保迁移完成后格式保持一致。
@@ -230,7 +244,7 @@ public struct AppConfiguration: Codable, Equatable, Sendable {
         try container.encode(appearanceMode, forKey: .appearanceMode)
         try container.encode(windowsStyleCutEnabled, forKey: .windowsStyleCutEnabled)
         try container.encode(pressedKeysOverlayEnabled, forKey: .pressedKeysOverlayEnabled)
-        try container.encode(advancedHotkeysEnabled, forKey: .advancedHotkeysEnabled)
+        try container.encode(hotkeyModifiers, forKey: .hotkeyModifiers)
         try container.encode(activityMonitorHotKeyEnabled, forKey: .activityMonitorHotKeyEnabled)
         try container.encode(hotKeyIconFlashEnabled, forKey: .hotKeyIconFlashEnabled)
         try container.encode(hiddenBarEnabled, forKey: .hiddenBarEnabled)

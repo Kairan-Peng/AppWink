@@ -12,6 +12,16 @@ public struct AppShortcutModifiers: OptionSet, Codable, Hashable, Sendable {
     public static let option = Self(rawValue: 1 << 1)
     public static let control = Self(rawValue: 1 << 2)
     public static let shift = Self(rawValue: 1 << 3)
+
+    public var isValidHotkeySelection: Bool {
+        let allowed: Self = [.option, .command, .control, .shift]
+        return isSubset(of: allowed) && !intersection([.option, .command, .control]).isEmpty
+    }
+
+    public var displayString: String {
+        let symbols: [(Self, String)] = [(.control, "⌃"), (.option, "⌥"), (.shift, "⇧"), (.command, "⌘")]
+        return symbols.compactMap { contains($0.0) ? $0.1 : nil }.joined()
+    }
 }
 
 /// 抽象一个可持久化、可比较的应用快捷键定义。
@@ -26,32 +36,15 @@ public struct AppShortcut: Codable, Hashable, Sendable {
 
     /// 用于设置页和叠层展示，按 macOS 常见顺序输出修饰键符号与按键名称。
     public var displayString: String {
-        let symbols = Self.modifierDisplayOrder.compactMap { modifier in
-            modifiers.contains(modifier) ? Self.modifierSymbols[modifier] : nil
-        }
-
-        return symbols.joined() + Self.displayName(for: keyCode)
+        modifiers.displayString + keyDisplayName
     }
+
+    public var keyDisplayName: String { Self.displayName(for: keyCode) }
 
     /// 将虚拟键码映射为用户可读名称，未知键码保留原始编号便于排查。
     public static func displayName(for keyCode: UInt16) -> String {
         Self.keyNames[keyCode] ?? "Key \(keyCode)"
     }
-
-    /// 与 `modifierSymbols` 配合使用，确保展示顺序稳定，不受集合内部顺序影响。
-    private static let modifierDisplayOrder: [AppShortcutModifiers] = [
-        .control,
-        .option,
-        .shift,
-        .command,
-    ]
-
-    private static let modifierSymbols: [AppShortcutModifiers: String] = [
-        .control: "⌃",
-        .option: "⌥",
-        .shift: "⇧",
-        .command: "⌘",
-    ]
 
     /// 常见 macOS 虚拟键码的人类可读映射，覆盖字母、数字、功能键和方向键。
     private static let keyNames: [UInt16: String] = [

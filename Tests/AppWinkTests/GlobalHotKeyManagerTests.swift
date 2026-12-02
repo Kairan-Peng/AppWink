@@ -4,6 +4,25 @@ import AppWinkCore
 @testable import AppWinkRuntime
 
 final class GlobalHotKeyManagerTests: XCTestCase {
+    func testRefreshingRegistrationsUsesFreshCarbonEventIDs() {
+        var ids: [UInt32] = []
+        let manager = GlobalHotKeyManager(
+            registerHotKey: { _, _, id, _ in
+                ids.append(id.id)
+                return OSStatus(eventHotKeyExistsErr)
+            },
+            installsEventHandler: false
+        )
+        for modifiers: AppShortcutModifiers in [.option, [.control, .option]] {
+            let shortcut = AppShortcut(keyCode: 12, modifiers: modifiers)
+            _ = manager.updateRegistrations(
+                requests: [HotKeyRegistrationRequest(action: .activityMonitor, shortcut: shortcut)],
+                actionHandler: { _, _, _ in }
+            )
+        }
+        XCTAssertEqual(Set(ids).count, 2)
+    }
+
     func testRegistrationFailureDiagnosticsOmitShortcutInputs() {
         let failureStatus = OSStatus(eventHotKeyExistsErr)
         let recorder = PerformanceDiagnosticsRecorder(clock: ManualPerformanceDiagnosticsClock())

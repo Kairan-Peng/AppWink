@@ -239,9 +239,7 @@ final class NetworkStatusItemControllerTests: XCTestCase {
         }
     }
 
-    // A Task avoids Swift 6.2 isolated-deinit back-deployment crashes in
-    // synchronous XCTest bodies on older macOS (swiftlang/swift#85663).
-    func testEnableTwiceInstallsSamplesAndSchedulesOnlyOnce() async {
+    func testEnableTwiceInstallsSamplesAndSchedulesOnlyOnce() {
         let fixture = makeFixture(results: [.success(nil)])
 
         fixture.controller.setEnabled(true)
@@ -257,7 +255,7 @@ final class NetworkStatusItemControllerTests: XCTestCase {
         )
     }
 
-    func testAccessibilityTextUsesCurrentLanguageForEachPresentation() async {
+    func testAccessibilityTextUsesCurrentLanguageForEachPresentation() {
         var languageMarker = "en"
         let reader = ReaderStub(results: [.success(nil), .success(nil)])
         let display = DisplaySpy()
@@ -285,7 +283,7 @@ final class NetworkStatusItemControllerTests: XCTestCase {
         )
     }
 
-    func testComparableSnapshotsUseActualElapsedTimeAndDirectionMapping() async {
+    func testComparableSnapshotsUseActualElapsedTimeAndDirectionMapping() {
         let start = ContinuousClock().now
         let fixture = makeFixture(results: [
             .success(snapshot(name: "en0", received: 10_000, sent: 20_000, at: start)),
@@ -308,7 +306,7 @@ final class NetworkStatusItemControllerTests: XCTestCase {
         )
     }
 
-    func testDisableInvalidatesRemovesAndClearsBaselineBeforeReenable() async {
+    func testDisableInvalidatesRemovesAndClearsBaselineBeforeReenable() {
         let start = ContinuousClock().now
         let fixture = makeFixture(results: [
             .success(snapshot(name: "en0", received: 1_000, sent: 2_000, at: start)),
@@ -339,7 +337,7 @@ final class NetworkStatusItemControllerTests: XCTestCase {
         XCTAssertEqual(fixture.display.presentations.last?.bottomText, "0 KB/s")
     }
 
-    func testQueuedTickFromPreviousEnableCycleCannotSampleAfterReenable() async {
+    func testQueuedTickFromPreviousEnableCycleCannotSampleAfterReenable() {
         let start = ContinuousClock().now
         let fixture = makeFixture(results: [
             .success(snapshot(name: "en0", received: 1_000, sent: 2_000, at: start)),
@@ -375,7 +373,7 @@ final class NetworkStatusItemControllerTests: XCTestCase {
         XCTAssertEqual(fixture.display.presentations.last?.bottomText, "2 KB/s")
     }
 
-    func testReadFailureShowsUnavailableAndNextSuccessRebaselinesAtZero() async {
+    func testReadFailureShowsUnavailableAndNextSuccessRebaselinesAtZero() {
         let start = ContinuousClock().now
         let fixture = makeFixture(results: [
             .success(snapshot(name: "en0", received: 1_000, sent: 2_000, at: start)),
@@ -402,7 +400,7 @@ final class NetworkStatusItemControllerTests: XCTestCase {
         )
     }
 
-    func testNilPrimaryInterfaceShowsZeroAndResetsExistingBaseline() async {
+    func testNilPrimaryInterfaceShowsZeroAndResetsExistingBaseline() {
         let start = ContinuousClock().now
         let fixture = makeFixture(results: [
             .success(snapshot(name: "en0", received: 1_000, sent: 2_000, at: start)),
@@ -436,7 +434,7 @@ final class NetworkStatusItemControllerTests: XCTestCase {
         )
     }
 
-    func testTeardownTwiceIsIdempotent() async {
+    func testTeardownTwiceIsIdempotent() {
         let fixture = makeFixture(results: [.success(nil)])
         fixture.controller.setEnabled(true)
 
@@ -447,7 +445,7 @@ final class NetworkStatusItemControllerTests: XCTestCase {
         XCTAssertEqual(fixture.display.removeCount, 1)
     }
 
-    func testTeardownWhileDisabledHasNoSideEffects() async {
+    func testTeardownWhileDisabledHasNoSideEffects() {
         let fixture = makeFixture()
 
         fixture.controller.teardown()
@@ -459,7 +457,7 @@ final class NetworkStatusItemControllerTests: XCTestCase {
         XCTAssertTrue(fixture.timers.tokens.isEmpty)
     }
 
-    func testReleaseWhileEnabledInvalidatesTimerAndRemovesDisplay() async {
+    func testReleaseWhileEnabledInvalidatesTimerAndRemovesDisplay() {
         let reader = ReaderStub(results: [.success(nil)])
         let display = DisplaySpy()
         let timers = TimerSchedulerSpy()
@@ -477,7 +475,7 @@ final class NetworkStatusItemControllerTests: XCTestCase {
         XCTAssertEqual(display.removeCount, 1)
     }
 
-    func testReleaseAfterDisableDoesNotCleanUpTwice() async {
+    func testReleaseAfterDisableDoesNotCleanUpTwice() {
         let reader = ReaderStub(results: [.success(nil)])
         let display = DisplaySpy()
         let timers = TimerSchedulerSpy()
@@ -496,7 +494,7 @@ final class NetworkStatusItemControllerTests: XCTestCase {
         XCTAssertEqual(display.removeCount, 1)
     }
 
-    func testQueuedTimerTickAfterDisableDoesNotReadOrUpdateRemovedDisplay() async {
+    func testQueuedTimerTickAfterDisableDoesNotReadOrUpdateRemovedDisplay() {
         let fixture = makeFixture(results: [
             .success(nil),
             .failure(.failed),
@@ -538,8 +536,8 @@ final class NetworkStatusItemControllerTests: XCTestCase {
             item.autosaveName,
             NSStatusItem.AutosaveName(NetworkStatusItemMetrics.autosaveName)
         )
-        XCTAssertNil(button.target)
-        XCTAssertNil(button.action)
+        XCTAssertTrue(button.target === display)
+        XCTAssertNotNil(button.action)
         XCTAssertTrue(button.isEnabled)
         XCTAssertEqual(button.imagePosition, .imageOnly)
         XCTAssertEqual(button.imageScaling, .scaleNone)
@@ -550,6 +548,26 @@ final class NetworkStatusItemControllerTests: XCTestCase {
         display.remove()
         display.remove()
         XCTAssertNil(display.statusItem)
+    }
+
+    func testPopoverDismissesOutsideClicksAndLeavesItsOwnButtonToToggle() {
+        // Use coordinates on a secondary display to exercise the screen-space comparison.
+        let button = NSRect(x: -720, y: 1400, width: 56, height: 22)
+        let anchor = NSPoint(x: button.midX, y: button.midY)
+        func outside(_ window: Int?, _ point: NSPoint, left: Bool = true) -> Bool {
+            AppKitNetworkStatusItemDisplay.isOutsideClick(
+                at: point, targetWindow: window, popoverWindow: 30, buttonWindow: 20,
+                buttonFrame: button, isLeftButton: left
+            )
+        }
+
+        XCTAssertFalse(outside(30, .zero))
+        XCTAssertFalse(outside(20, anchor))
+        XCTAssertFalse(outside(nil, anchor))
+        XCTAssertTrue(outside(20, anchor, left: false))
+        XCTAssertTrue(outside(nil, .zero))
+        XCTAssertTrue(outside(40, anchor))
+        XCTAssertTrue(outside(20, NSPoint(x: button.maxX + 1, y: button.midY)))
     }
 
     func testFoundationSchedulerCreatesRequestedIntervalTimerInCommonMode() {

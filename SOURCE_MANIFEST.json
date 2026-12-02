@@ -1,7 +1,7 @@
 {
-  "version": "0.1.48",
-  "build": 49,
-  "source_tree_sha256": "6334d16262e30191f9eb39c997b52e4e49e7be82f3f58667c1ac341e28a5a565",
+  "version": "0.1.49",
+  "build": 50,
+  "source_tree_sha256": "219d8205101134a3ae02484cbd408fe09d4d8d18ef13caf6c9086bb388b29d05",
   "scope": "reviewed current source without prior Git history or internal operational records",
   "files": [
     {
@@ -132,14 +132,14 @@
     },
     {
       "path": "README.en.md",
-      "sha256": "ba794e4cefac52e4450da0f68fb49d6819ae1b7959a87c3d82314bce4bbd4978",
-      "size": 5915,
+      "sha256": "3e39a0eb5382ee86d31f568bcabe789f30879ad809710c6bf3ccb090524f3e7f",
+      "size": 6288,
       "executable": false
     },
     {
       "path": "README.md",
-      "sha256": "9ce5526f6c9a934b306d7fd1742293fb6a4f4cd6400f5ba223b45e859149a9fa",
-      "size": 5051,
+      "sha256": "d77ab3b9ce9a8bffc385863160c8cab3d10598f649ff87797dc031ca19e323fe",
+      "size": 5459,
       "executable": false
     },
     {
@@ -258,8 +258,8 @@
     },
     {
       "path": "Sources/AppWink/AppController.swift",
-      "sha256": "106150dbca4010b04fb2650d2767d6e9f3bdf5eaf8b660d6fbc2010689ab6c99",
-      "size": 9617,
+      "sha256": "876ee4f71c77b06e2204ed020a6d1d339e85c6e3f57439e474ebfadba9c734ea",
+      "size": 9627,
       "executable": false
     },
     {
@@ -276,8 +276,8 @@
     },
     {
       "path": "Sources/AppWink/AppModel.swift",
-      "sha256": "b706b250db2d0cafd3d8f7b007bbd67537d1f865fbd102c3638205f0923459ee",
-      "size": 92223,
+      "sha256": "756a78a863f176ec0fb88c516846ea8b76f30fac9e01bc5f8ab8432e620fb80e",
+      "size": 94122,
       "executable": false
     },
     {
@@ -390,8 +390,8 @@
     },
     {
       "path": "Sources/AppWink/GlobalHotKeyManager.swift",
-      "sha256": "94e5719fb7266f144f66b0eab46ca97b8d0f0f0f8aca022ec413c879edb53725",
-      "size": 9144,
+      "sha256": "6e1bd46ac0acddada0613ab2a748f5649380c982298d1c074d13021b6a1adbcc",
+      "size": 9265,
       "executable": false
     },
     {
@@ -449,6 +449,18 @@
       "executable": false
     },
     {
+      "path": "Sources/AppWink/HotkeyModifierRecorder.swift",
+      "sha256": "5fab4bbcbb9e0fad2632e2c7afd02f3bcbc0b5ef8468a407188b5ae733d5de51",
+      "size": 5191,
+      "executable": false
+    },
+    {
+      "path": "Sources/AppWink/HotkeyModifierSettingsView.swift",
+      "sha256": "8bf38132d9477f5f9a02756a4f51292ff7e5ced6312ddc44a25dc8aafa402ecd",
+      "size": 4906,
+      "executable": false
+    },
+    {
       "path": "Sources/AppWink/HotkeyTargetPresentation.swift",
       "sha256": "4751abcda47cb6d5117d16b10ee512c0d504245398d87fc70b9a7a47e4126e45",
       "size": 17226,
@@ -462,8 +474,8 @@
     },
     {
       "path": "Sources/AppWink/MenuBarContentView.swift",
-      "sha256": "71760fac5dd70fad0af8b2d54d2bd2c144a906d5a7e730d3fcf00f0e819b53ac",
-      "size": 11285,
+      "sha256": "7e91a4b54c8477082661d4db5e1f4cf48d197f234f45a293c040f2cc638db0a2",
+      "size": 11286,
       "executable": false
     },
     {
@@ -479,6 +491,18 @@
       "executable": false
     },
     {
+      "path": "Sources/AppWink/NetworkActivityPopover.swift",
+      "sha256": "64bd72a5a6b56214d25682c6b0978529ea8b4911007dbbcedebe65b140016540",
+      "size": 4595,
+      "executable": false
+    },
+    {
+      "path": "Sources/AppWink/NetworkApplicationTraffic.swift",
+      "sha256": "c56f4c8fcac9b02e746adbad7fc368b2f31db44cc463337f8890709602e78888",
+      "size": 7862,
+      "executable": false
+    },
+    {
       "path": "Sources/AppWink/NetworkInterfaceByteReader.swift",
       "sha256": "b6dbf0dfe6f330ad678bc45403dae279516fdc0344f1fc6369ff9e840ce074d0",
       "size": 6588,
@@ -486,14 +510,14 @@
     },
     {
       "path": "Sources/AppWink/NetworkStatusItemController.swift",
-      "sha256": "53370fc3518ecd1959f50a7205e5e677c5933198945d8f6bff544c340b549dbc",
-      "size": 11276,
+      "sha256": "3b62da7d26610539857ec3f0fda23ec3103d2217bae3aff4ecdc4d151a767bc9",
+      "size": 15950,
       "executable": false
     },
     {
       "path": "Sources/AppWink/OptionKeyHoldController.swift",
-      "sha256": "ee90620a36ecc63e5cae2cb96230eaafea0edfd525d9cec55ea4614832dd1960",
-      "size": 8169,
+      "sha256": "75d919977e8a3a37fbf666b12d586554f6f6f1cc37d272f8517d592e51e91cb9",
+      "size": 9979,
       "executable": false
     },
     {
@@ -564,14 +588,14 @@
     },
     {
       "path": "Sources/AppWink/QuickSwitchOverlayPanelController.swift",
-      "sha256": "d6dab9159e8c0caea829637d972cd2a33e5a4964a208d3ef14fd193bde329b0f",
-      "size": 4308,
+      "sha256": "d2db8a8f331b22f58e4af9713304d716d90ec4a3a7c033e5b03b5c37dde5e3a8",
+      "size": 4493,
       "executable": false
     },
     {
       "path": "Sources/AppWink/QuickSwitchOverlayView.swift",
-      "sha256": "73e5883ed8cd29ae07d2d0f41dfcc094bea352f3af54d15fa1252851db2a8cd1",
-      "size": 18203,
+      "sha256": "49b852d8d83ceee012fc2d072780dfa53556b14a529df1363a33f7b038f1cbf9",
+      "size": 13949,
       "executable": false
     },
     {
@@ -582,26 +606,26 @@
     },
     {
       "path": "Sources/AppWink/SettingsFeatureDetailView.swift",
-      "sha256": "fce2ae968983f7e99483925218d7d4c97b3e41b759c5887928d35dc62391f786",
-      "size": 13082,
+      "sha256": "1a8ab2b25b3238bf0407fa796a1db13fe9502e1e2fc3c0171f2bb3cbfd63a29e",
+      "size": 12893,
       "executable": false
     },
     {
       "path": "Sources/AppWink/SettingsFeaturePresentation.swift",
-      "sha256": "db6da318e658d15d67c0a49a245d6fbdbda10811f4925a222bda9c4aed6bf64b",
-      "size": 8087,
+      "sha256": "87feff523ad618018166665f97af55e0247d2ab54f61adb0b01cf565f810efcb",
+      "size": 7550,
       "executable": false
     },
     {
       "path": "Sources/AppWink/SettingsFeatureRow.swift",
-      "sha256": "fc2357fc80ae3d6ae8f693ba869d6b5e2ae1b80ed265e1897cdb3b293a6b4d4b",
-      "size": 2170,
+      "sha256": "600120982f8469196192ece72f407b4dc7015aa9bd9dfd315c8ff68e352b3810",
+      "size": 1906,
       "executable": false
     },
     {
       "path": "Sources/AppWink/SettingsHomeView.swift",
-      "sha256": "157f9857bb3560d42132c49ec36c73ab138d4b1c629422678c0b16e9258b91b2",
-      "size": 32520,
+      "sha256": "d1877998529e6506b85fd927497d43f457f319cc0dc6869efdaef029c362f57a",
+      "size": 33191,
       "executable": false
     },
     {
@@ -624,26 +648,26 @@
     },
     {
       "path": "Sources/AppWink/SettingsWindowHomeView.swift",
-      "sha256": "fd02945794c508630f54ba9726fdb5699e66caa4a470a6a75da40ccbc58de80e",
-      "size": 17692,
+      "sha256": "4bf1b7c5e36c71dd997edae7b8f02157a0e70b164a3ad4edcd33b6666ca3c814",
+      "size": 18479,
       "executable": false
     },
     {
       "path": "Sources/AppWink/SettingsWindowRoute.swift",
-      "sha256": "149d2b87b24531d363f190140cce1b9b5ae4aa0d7be2faaedc0be3ae70bfbedb",
-      "size": 108,
+      "sha256": "bee208ea3471e85ab88875d1b06f75b637657688d5c7631753170f457b5e1e17",
+      "size": 133,
       "executable": false
     },
     {
       "path": "Sources/AppWink/SettingsWindowView.swift",
-      "sha256": "9ea7679c8cd531e561bb8014764659721a0d5865e50c3e80ed5d5fdff42a03be",
-      "size": 6110,
+      "sha256": "e5006aeb6a86af700cca8e0a8a7b2724378c6f4094a2464eb811b32dc3a84e72",
+      "size": 6371,
       "executable": false
     },
     {
       "path": "Sources/AppWink/ShortcutRecorderField.swift",
-      "sha256": "259eafcab89b9497cb2c08125646e90de789f146680ee8ccbc60dc4e55f5d07c",
-      "size": 17472,
+      "sha256": "bf74db65be04a363c871e5204023afef57b7e8531c00426118c4ac3b48bb2b0d",
+      "size": 17211,
       "executable": false
     },
     {
@@ -666,8 +690,8 @@
     },
     {
       "path": "Sources/AppWink/ToolboxCatalog.swift",
-      "sha256": "2c0aacfbb89ba5f919b2a48bd3b952f0252de0dbe01f1a567d042280f00bd0ef",
-      "size": 8815,
+      "sha256": "46aef891e5d84aff9cdca85f0f7fdbb5aa45beaba6705e8f8557f38a74cf6356",
+      "size": 8263,
       "executable": false
     },
     {
@@ -690,8 +714,8 @@
     },
     {
       "path": "Sources/AppWinkCore/AppConfiguration.swift",
-      "sha256": "1f268b89114bbfba6ee98748948e4a8eee9355b66d4baabed7fc5889eac535df",
-      "size": 10103,
+      "sha256": "47d1634fdb22d4b241b48588d1fa413cc5f04184ae51fde2d2b185ecb7bb8e72",
+      "size": 10899,
       "executable": false
     },
     {
@@ -702,8 +726,8 @@
     },
     {
       "path": "Sources/AppWinkCore/AppShortcut.swift",
-      "sha256": "db36c3ce8cab6f7996eb36287f885129682a4fd967d24e101ea598aaca55c488",
-      "size": 3895,
+      "sha256": "6ea1bc0d5cb708be8841487118aee3167c18bb693678c75d3c2e497eb10ae1b0",
+      "size": 3803,
       "executable": false
     },
     {
@@ -726,8 +750,8 @@
     },
     {
       "path": "Sources/AppWinkCore/LocalizationManager.swift",
-      "sha256": "0fbc3ded9da9d2e999e4cdf66d6255bf4d73f922ebfc4e909d0d6c93fd435aa6",
-      "size": 21058,
+      "sha256": "3e4615224ead940ce2ef2ffc98390f5552ae181f3f1f85792ca79ca8a32126f5",
+      "size": 21863,
       "executable": false
     },
     {
@@ -750,26 +774,26 @@
     },
     {
       "path": "Sources/AppWinkCore/QuickSwitchKeyboardLayout.swift",
-      "sha256": "45f498a3076664c3ab6798aec8e12b93d234c6c9694840292092534e254dd136",
-      "size": 4205,
+      "sha256": "9a85178ef79ae1eb03c0ef8019516f7d8c3f257e16a1dc6eaefe5dddb89e3972",
+      "size": 3146,
       "executable": false
     },
     {
       "path": "Sources/AppWinkCore/QuickSwitchShortcutPalette.swift",
-      "sha256": "e498cc8b6f170cccc878d300d0aee64d7b204569ff984e49a60151cc72ef5cd2",
-      "size": 1435,
+      "sha256": "2eceed7964f1df0b3899def16e0a647d56eda61eb0807d7a9a5908df0feb010f",
+      "size": 1974,
       "executable": false
     },
     {
       "path": "Sources/AppWinkCore/Resources/en.lproj/Localizable.strings",
-      "sha256": "a3853f4239a1ff2329daf03dee7c3f31d46fb879c39e41a7e93b19cda869d590",
-      "size": 12923,
+      "sha256": "5c9120ac10fdad86cfca01c3384dc79e744ec7327ba29f1a640b34fe955dac2d",
+      "size": 14021,
       "executable": false
     },
     {
       "path": "Sources/AppWinkCore/Resources/zh-Hans.lproj/Localizable.strings",
-      "sha256": "4d87495c1b82c327902c3e19c94844fcc23d7d6ccfc60fc05a474668b43ef3aa",
-      "size": 12478,
+      "sha256": "68514f39a9241ca7cf0dfb3f4caae2bdd2d0e9257f395be8959ba437b01616b9",
+      "size": 13542,
       "executable": false
     },
     {
@@ -834,14 +858,14 @@
     },
     {
       "path": "Tests/AppWinkCoreTests/AppConfigurationStoreTests.swift",
-      "sha256": "168cc389317b1b2f106303bf7c14a83b917fc01b85a227c29e4678cfe252b632",
-      "size": 32252,
+      "sha256": "269e7dae666ddf18fa30a08eadda15619bd7672d090a17fef1fc26dc4b13d19c",
+      "size": 33732,
       "executable": false
     },
     {
       "path": "Tests/AppWinkCoreTests/AppShortcutTests.swift",
-      "sha256": "040d8d937644803285e7d71d9a275917f91f944b73337ac6b814f078f721047e",
-      "size": 4155,
+      "sha256": "a6ea2ebc1c645e48fe1cfff5338a580574a56ea5e16061d4c85f698eae12a329",
+      "size": 5003,
       "executable": false
     },
     {
@@ -906,8 +930,8 @@
     },
     {
       "path": "Tests/AppWinkTests/AppModelTests.swift",
-      "sha256": "56c67ab99cb48ac0f961340c3d3db2a99ecb15479f94f199f0d33562a1c1aeda",
-      "size": 166634,
+      "sha256": "5889de314c3fc584a1d87679a166b2967c7bae970195a9a83ebe48a8be220db6",
+      "size": 173415,
       "executable": false
     },
     {
@@ -990,14 +1014,14 @@
     },
     {
       "path": "Tests/AppWinkTests/GlobalHotKeyManagerTests.swift",
-      "sha256": "f08fd3ffe8a017a1b0a46e71bb1682c618283347407fa18d09b7005f53486dad",
-      "size": 1433,
+      "sha256": "da9c186d68a7eec0a7f64d40ed36fea8bea38f3e47aa1f5fdfe4a1ef4a971a23",
+      "size": 2188,
       "executable": false
     },
     {
       "path": "Tests/AppWinkTests/HelpContentTests.swift",
-      "sha256": "8e50951853fe4f7ffaa4e6be8cf35a121347f2dfecd81d8d8d509c89003763d0",
-      "size": 2791,
+      "sha256": "4d63ab42099d24bdf005e13fc5748468889c81e644b285a047387f9b3d0ab0f7",
+      "size": 2689,
       "executable": false
     },
     {
@@ -1062,14 +1086,20 @@
     },
     {
       "path": "Tests/AppWinkTests/LocalizationCopyTests.swift",
-      "sha256": "a1683c1c41f002290e5b9715fbc30be0a7be84a650701872ea313bfff9b571e3",
-      "size": 17854,
+      "sha256": "b1588a7708bf37d6ab77350fdb33df257501eab346e723542a184d23a8bf0b8f",
+      "size": 17302,
       "executable": false
     },
     {
       "path": "Tests/AppWinkTests/MouseWheelScrollPlannerTests.swift",
       "sha256": "55181164ead571e319b80e013154fca66334c3da2d8056189ca8b5357069cd8e",
       "size": 7096,
+      "executable": false
+    },
+    {
+      "path": "Tests/AppWinkTests/NetworkApplicationTrafficTests.swift",
+      "sha256": "20775ee633a00c85a85e0eb8cbef275ffaa921d2fb84ea9d4132dba7e0e7f703",
+      "size": 4402,
       "executable": false
     },
     {
@@ -1080,8 +1110,14 @@
     },
     {
       "path": "Tests/AppWinkTests/NetworkStatusItemControllerTests.swift",
-      "sha256": "64b4b444a6291cdda0a7781430b8b0e64bf830ebebfa92ce5a696ae3f81abc0c",
-      "size": 25018,
+      "sha256": "7a94145704d696b61250440d188fc0e5d27e87285b77f539bcbf7fe6dcb87ce5",
+      "size": 25783,
+      "executable": false
+    },
+    {
+      "path": "Tests/AppWinkTests/OptionKeyHoldControllerTests.swift",
+      "sha256": "252ca4e5d6f4f30b2ed2b0ec761b9e3ad05f4fbe4c9c4be85514914f0e239965",
+      "size": 2901,
       "executable": false
     },
     {
@@ -1128,8 +1164,8 @@
     },
     {
       "path": "Tests/AppWinkTests/SettingsFeaturePresentationTests.swift",
-      "sha256": "052129fee2f57468a61759db47505ce32e723deb208557ba22778d2eec466ffe",
-      "size": 11306,
+      "sha256": "d551f2c4edf71eb154092da5b12a4b0edbcf36838d4459165ffdd3f9cedeba8f",
+      "size": 9834,
       "executable": false
     },
     {
@@ -1140,8 +1176,8 @@
     },
     {
       "path": "Tests/AppWinkTests/ShortcutRecorderFieldTests.swift",
-      "sha256": "e5667fb78310db6757a38f085a9433fd2278f6095026c78b87f138e1e03647d9",
-      "size": 4902,
+      "sha256": "7b5cc2b27662c167c7e7e6d2fbaef4c0fe8bcecfdbf1e39e9d5e23b1d89b893c",
+      "size": 5522,
       "executable": false
     },
     {
@@ -1152,8 +1188,8 @@
     },
     {
       "path": "Tests/AppWinkTests/ToolboxCatalogTests.swift",
-      "sha256": "2496b0238d5fea6e8089ce100e2b2909a43a62f9aabbc4be293c4f68683f74bf",
-      "size": 13562,
+      "sha256": "a0bb4680b8467227c3fbd1979de05a62574a3a847a93ed40a196422fac95c6a7",
+      "size": 12181,
       "executable": false
     },
     {
@@ -1176,8 +1212,8 @@
     },
     {
       "path": "docs/PUBLIC_GUIDE.md",
-      "sha256": "8f3916fe72be0a978e85adf76885a4cefd35113639d7cedc75b6a7aa417575e8",
-      "size": 8081,
+      "sha256": "604d48240824a5f466be3e7b5125bdf42d37e23103b662fee0528e389ff0906f",
+      "size": 8362,
       "executable": false
     },
     {
@@ -1190,6 +1226,12 @@
       "path": "docs/images/hotkey-configuration.jpg",
       "sha256": "fa4bd044dcc5a29e2daa5099ad73aaec6cf46d597867fd65b807cab15ab84157",
       "size": 187338,
+      "executable": false
+    },
+    {
+      "path": "docs/images/hotkey-modifier-recording.png",
+      "sha256": "6e3b2081e1a8fcd3f67b7add94db24cca66da7c26d83416727ffcfc04933eede",
+      "size": 174334,
       "executable": false
     },
     {
@@ -1235,8 +1277,14 @@
       "executable": false
     },
     {
+      "path": "docs/releases/v0.1.49.md",
+      "sha256": "5929a853c3ae3af460b86a1a27a537080d799dc75894d07e8bc8c86b4307ad06",
+      "size": 2899,
+      "executable": false
+    },
+    {
       "path": "version.env",
-      "sha256": "53c175c2eec1c326e4911f4535409332422601bd3b08848bcf422422c0282630",
+      "sha256": "3347bae33ab09d42682d416a2ff0a1f8d10b4320effdb565bb7c51445828d0fa",
       "size": 41,
       "executable": false
     }

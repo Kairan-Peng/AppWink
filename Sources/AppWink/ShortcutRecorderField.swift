@@ -23,7 +23,8 @@ private final class CenteredTextFieldCell: NSTextFieldCell {
 /// 用 AppKit 文本框承载热键录制，供 SwiftUI 设置页复用。
 struct ShortcutRecorderField: NSViewRepresentable {
     @Binding var shortcut: AppShortcut?
-    let allowsAdvancedHotkeys: Bool
+    let hotkeyModifiers: AppShortcutModifiers
+    let onUnavailableKey: () -> Void
     let onRecordingChanged: (Bool) -> Void
     let placeholder: String
     let controlHeight: CGFloat
@@ -35,7 +36,8 @@ struct ShortcutRecorderField: NSViewRepresentable {
     func makeNSView(context: Context) -> RecorderTextField {
         let field = RecorderTextField()
         field.coordinator = context.coordinator
-        field.allowsAdvancedHotkeys = allowsAdvancedHotkeys
+        field.hotkeyModifiers = hotkeyModifiers
+        field.onUnavailableKey = onUnavailableKey
         field.recordingStateDidChange = onRecordingChanged
         field.placeholderText = placeholder
         field.preferredHeight = controlHeight
@@ -45,8 +47,10 @@ struct ShortcutRecorderField: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: RecorderTextField, context: Context) {
+        context.coordinator.parent = self
         nsView.coordinator = context.coordinator
-        nsView.allowsAdvancedHotkeys = allowsAdvancedHotkeys
+        nsView.hotkeyModifiers = hotkeyModifiers
+        nsView.onUnavailableKey = onUnavailableKey
         nsView.recordingStateDidChange = onRecordingChanged
         nsView.placeholderText = placeholder
         if nsView.preferredHeight != controlHeight {
@@ -59,7 +63,7 @@ struct ShortcutRecorderField: NSViewRepresentable {
     @MainActor
     /// 在 SwiftUI `Binding` 与 AppKit 视图之间同步快捷键值。
     final class Coordinator: NSObject {
-        private var parent: ShortcutRecorderField
+        fileprivate var parent: ShortcutRecorderField
 
         init(parent: ShortcutRecorderField) {
             self.parent = parent
@@ -71,12 +75,13 @@ struct ShortcutRecorderField: NSViewRepresentable {
     }
 }
 
-/// 自定义热键录制输入框，只接受字母/数字并屏蔽不受支持的组合键。
+/// 自定义热键录制输入框，按统一调色板筛选按键，支持裸键或完整触发组合。
 final class RecorderTextField: NSTextField {
     weak var coordinator: ShortcutRecorderField.Coordinator?
 
     var currentShortcut: AppShortcut?
-    var allowsAdvancedHotkeys = false
+    var hotkeyModifiers: AppShortcutModifiers = .option
+    var onUnavailableKey: (() -> Void)?
     var recordingStateDidChange: ((Bool) -> Void)?
     var placeholderText = ""
     var preferredHeight: CGFloat = 38 {
@@ -252,34 +257,16 @@ final class RecorderTextField: NSTextField {
             return
         }
 
-        let supportsKeyCode = allowsAdvancedHotkeys
-            ? QuickSwitchShortcutPalette.isAdvancedSupportedKeyCode(event.keyCode)
-            : QuickSwitchShortcutPalette.isSupportedKeyCode(event.keyCode)
-        guard supportsKeyCode else {
+        let pressedModifiers = AppShortcutModifiers(eventFlags: event.modifierFlags)
+        guard !event.modifierFlags.contains(.function),
+              pressedModifiers.isEmpty || pressedModifiers == hotkeyModifiers,
+              QuickSwitchShortcutPalette.isConfigurable(keyCode: event.keyCode, modifiers: hotkeyModifiers) else {
+            onUnavailableKey?()
             NSSound.beep()
             return
         }
 
-        let eventModifiers = event.modifierFlags.intersection([
-            .command,
-            .option,
-            .control,
-            .shift,
-        ])
-        let modifiers: AppShortcutModifiers
-        if allowsAdvancedHotkeys {
-            modifiers = eventModifiers.isEmpty
-                ? QuickSwitchShortcutPalette.defaultModifiers
-                : AppShortcutModifiers(eventFlags: eventModifiers)
-        } else {
-            guard eventModifiers.isEmpty else {
-                NSSound.beep()
-                return
-            }
-            modifiers = QuickSwitchShortcutPalette.defaultModifiers
-        }
-
-        let shortcut = AppShortcut(keyCode: event.keyCode, modifiers: modifiers)
+        let shortcut = AppShortcut(keyCode: event.keyCode, modifiers: hotkeyModifiers)
         currentShortcut = shortcut
         coordinator?.update(shortcut: shortcut)
         window?.makeFirstResponder(nil)
@@ -297,7 +284,7 @@ final class RecorderTextField: NSTextField {
         }
 
         if let currentShortcut {
-            applyDisplayText(currentShortcut.displayString, color: .labelColor)
+            applyDisplayText(currentShortcut.keyDisplayName, color: .labelColor)
         } else {
             applyDisplayText(placeholderText, color: .secondaryLabelColor)
         }

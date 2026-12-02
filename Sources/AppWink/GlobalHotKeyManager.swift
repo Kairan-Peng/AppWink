@@ -30,6 +30,8 @@ final class GlobalHotKeyManager: GlobalHotKeyManaging {
     /// 固定签名用于区分 AppWink 自己注册的热键事件。
     private static let signature: OSType = 0x4D59544C
 
+    // A Carbon event from the previous registration set can still be in the queue.
+    private var nextRegistrationID: UInt32 = 1
     private var eventHandler: EventHandlerRef?
     private var actionHandler: (@MainActor (HotKeyRegistrationAction, AppShortcut, pid_t?) -> Void)?
     private var registrations: [UInt32: EventHotKeyRef] = [:]
@@ -98,17 +100,17 @@ final class GlobalHotKeyManager: GlobalHotKeyManaging {
             appendDecisionTrace("hotkeys update start count=\(requests.count)")
 
             var failures: [HotKeyRegistrationAction] = []
-            var nextRegistrationID: UInt32 = 1
 
             for request in requests {
-                let registrationStatus = register(request.shortcut, for: nextRegistrationID)
+                let registrationID = nextRegistrationID
+                nextRegistrationID &+= 1
+                let registrationStatus = register(request.shortcut, for: registrationID)
                 if registrationStatus == noErr {
-                    registrationActions[nextRegistrationID] = request.action
-                    registrationShortcuts[nextRegistrationID] = request.shortcut
+                    registrationActions[registrationID] = request.action
+                    registrationShortcuts[registrationID] = request.shortcut
                     appendDecisionTrace(
-                        "hotkeys register success id=\(nextRegistrationID) action=\(traceDescription(for: request.action)) keyCode=\(request.shortcut.keyCode) modifiers=\(request.shortcut.modifiers.rawValue)"
+                        "hotkeys register success id=\(registrationID) action=\(traceDescription(for: request.action)) keyCode=\(request.shortcut.keyCode) modifiers=\(request.shortcut.modifiers.rawValue)"
                     )
-                    nextRegistrationID += 1
                 } else {
                     appendDecisionTrace(
                         "hotkeys register failure action=\(traceDescription(for: request.action)) keyCode=\(request.shortcut.keyCode) modifiers=\(request.shortcut.modifiers.rawValue)"

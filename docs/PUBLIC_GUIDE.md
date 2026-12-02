@@ -4,6 +4,12 @@ AppWink is a SwiftUI/AppKit macOS utility, licensed under GPL-3.0-or-later.
 The app has no commercial activation service. macOS permissions, Developer ID
 signing, Apple notarization and Sparkle signatures remain security boundaries.
 
+## Recording shared hotkey modifiers
+
+Open Settings → Features → Hotkey Modifiers. The dot beside the active combination starts recording. The square in the same position saves the recorded keys.
+
+![Shared modifier recording in Settings](images/hotkey-modifier-recording.png)
+
 ## Architecture and requirements
 
 - `Sources/AppWinkCore`: configuration, targets, shortcuts, persistence and localization.

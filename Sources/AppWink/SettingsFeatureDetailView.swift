@@ -275,11 +275,6 @@ struct SettingsFeatureDetailView: View {
                 get: { model.hotKeyIconFlashEnabled },
                 set: { model.setHotKeyIconFlashEnabled($0) }
             )
-        case .advancedHotkeys:
-            return Binding(
-                get: { model.advancedHotkeysEnabled },
-                set: { model.setAdvancedHotkeysEnabled($0) }
-            )
         }
     }
 

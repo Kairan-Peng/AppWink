@@ -1,4 +1,6 @@
 import AppKit
+import Carbon
+import IOKit.hidsystem
 import Foundation
 import XCTest
 import AppWinkCore
@@ -155,7 +157,7 @@ final class AppModelTests: XCTestCase {
             appearanceMode: .dark,
             windowsStyleCutEnabled: true,
             pressedKeysOverlayEnabled: true,
-            advancedHotkeysEnabled: true,
+            hotkeyModifiers: [.control, .option],
             hotKeyIconFlashEnabled: true,
             hiddenBarEnabled: true,
             networkStatusEnabled: true,
@@ -189,6 +191,102 @@ final class AppModelTests: XCTestCase {
         XCTAssertTrue(model.networkStatusRuntimeEnabled)
         XCTAssertFalse(model.accessibilityPermissionGranted)
         XCTAssertTrue(model.shouldShowAccessibilityPermissionCallout)
+    }
+
+    func testHotkeyModifierRecorderAccumulatesBothSidesAndSkipsKeysHeldAtStart() throws {
+        let model = makeModel()
+        let window = ModifierRecordingTestWindow()
+        let recorder = HotkeyModifierRecorder(keyIsDown: { $0 == UInt16(kVK_Option) })
+        recorder.start(model: model, window: window)
+        defer { recorder.cancel() }
+        let leftOpt = NSEvent.ModifierFlags(rawValue: UInt(NX_DEVICELALTKEYMASK))
+        let rightOpt = NSEvent.ModifierFlags(rawValue: UInt(NX_DEVICERALTKEYMASK))
+
+        // Already-held Option, Fn, Caps Lock, and key releases are not input.
+        _ = recorder.handleLocalEvent(try recordingEvent(kVK_Option, flags: [.option, leftOpt]))
+        _ = recorder.handleLocalEvent(try recordingEvent(kVK_Function, flags: [.option, .function]))
+        _ = recorder.handleLocalEvent(try recordingEvent(kVK_CapsLock, flags: [.option, .capsLock]))
+        _ = recorder.handleLocalEvent(try recordingEvent(kVK_Option, flags: []))
+        XCTAssertTrue(recorder.draft.isEmpty)
+
+        _ = recorder.handleLocalEvent(try recordingEvent(kVK_RightShift, flags: .shift))
+        _ = recorder.handleLocalEvent(try recordingEvent(kVK_RightShift, flags: []))
+        recorder.finish()
+        XCTAssertTrue(recorder.isRecording)
+        XCTAssertEqual(recorder.draft, .shift)
+        XCTAssertEqual(model.hotkeyModifiers, .option)
+
+        _ = recorder.handleLocalEvent(try recordingEvent(kVK_Option, flags: [.option, leftOpt]))
+        _ = recorder.handleLocalEvent(try recordingEvent(kVK_RightOption, flags: [.option, leftOpt, rightOpt]))
+        _ = recorder.handleLocalEvent(try recordingEvent(kVK_Option, flags: [.option, rightOpt]))
+        _ = recorder.handleLocalEvent(try recordingEvent(kVK_RightOption, flags: []))
+        _ = recorder.handleLocalEvent(try recordingEvent(kVK_RightCommand, flags: .command))
+        _ = recorder.handleLocalEvent(try recordingEvent(kVK_RightCommand, flags: []))
+        _ = recorder.handleLocalEvent(try recordingEvent(kVK_Control, flags: .control))
+        XCTAssertEqual(recorder.draft, [.option, .command, .control, .shift])
+
+        recorder.finish()
+        XCTAssertFalse(recorder.isRecording)
+        XCTAssertFalse(model.isShortcutRecordingActive)
+        XCTAssertEqual(model.hotkeyModifiers, [.option, .command, .control, .shift])
+    }
+
+    func testHotkeyModifierRecorderRestrictsWindowShortcutsAndRestoresSelectionOnEscape() throws {
+        let model = makeModel()
+        let window = ModifierRecordingTestWindow()
+        let recorder = HotkeyModifierRecorder(keyIsDown: { _ in false })
+        recorder.start(model: model, window: window)
+        defer { recorder.cancel() }
+        _ = recorder.handleLocalEvent(try recordingEvent(kVK_Command, flags: .command))
+        XCTAssertNil(recorder.handleLocalEvent(try recordingEvent(kVK_ANSI_Q, flags: .command, type: .keyDown)))
+        XCTAssertNil(recorder.handleLocalEvent(try recordingEvent(kVK_ANSI_G, flags: [], type: .keyDown)))
+        XCTAssertNil(recorder.handleLocalEvent(try recordingEvent(kVK_Return, flags: .control, type: .keyDown)))
+        XCTAssertNotNil(recorder.handleLocalEvent(try recordingEvent(kVK_Tab, flags: .shift, type: .keyDown)))
+        XCTAssertNotNil(recorder.handleLocalEvent(try recordingEvent(kVK_Return, flags: [], type: .keyDown)))
+        XCTAssertNil(recorder.handleLocalEvent(try recordingEvent(kVK_Escape, flags: [], type: .keyDown)))
+        XCTAssertFalse(recorder.isRecording)
+        XCTAssertFalse(model.isShortcutRecordingActive)
+        XCTAssertEqual(model.hotkeyModifiers, .option)
+        XCTAssertEqual(recorder.draft, .option)
+    }
+
+    func testHotkeyModifierRecorderCancelsOnWindowLossWithoutReleasingOtherRecorder() throws {
+        let model = makeModel()
+        let window = ModifierRecordingTestWindow()
+        let recorder = HotkeyModifierRecorder(keyIsDown: { _ in false })
+        for notification in [NSWindow.didResignKeyNotification, NSWindow.willCloseNotification] {
+            model.setShortcutRecordingActive(true)
+            recorder.start(model: model, window: window)
+            _ = recorder.handleLocalEvent(try recordingEvent(kVK_RightControl, flags: .control))
+            NotificationCenter.default.post(name: notification, object: window)
+            XCTAssertFalse(recorder.isRecording)
+            XCTAssertEqual(model.hotkeyModifiers, .option)
+            XCTAssertTrue(model.isShortcutRecordingActive)
+            model.setShortcutRecordingActive(false)
+            XCTAssertFalse(model.isShortcutRecordingActive)
+        }
+    }
+
+    private func recordingEvent(_ key: Int, flags: NSEvent.ModifierFlags, type: NSEvent.EventType = .flagsChanged) throws -> NSEvent {
+        try XCTUnwrap(NSEvent.keyEvent(with: type, location: .zero, modifierFlags: flags,
+            timestamp: 0, windowNumber: 0, context: nil, characters: "", charactersIgnoringModifiers: "",
+            isARepeat: false, keyCode: UInt16(key)))
+    }
+
+    func testHotkeyModifierDetailKeepsSelectionWhenReturningAndReopening() {
+        let model = makeModel(accessibilityPermissionGranted: false)
+
+        model.showHotkeyModifierSettings()
+        XCTAssertEqual(model.settingsWindowRoute, .hotkeyModifiers)
+        XCTAssertEqual(model.hotkeyModifiers, .option)
+
+        model.setHotkeyModifiers([.control, .shift])
+        model.showSettingsWindowHome()
+        XCTAssertEqual(model.settingsWindowRoute, .settings)
+
+        model.showHotkeyModifierSettings()
+        XCTAssertEqual(model.settingsWindowRoute, .hotkeyModifiers)
+        XCTAssertEqual(model.hotkeyModifiers, [.control, .shift])
     }
 
     func testSettingsWindowRouteStartsAtSettings() {
@@ -410,7 +508,7 @@ final class AppModelTests: XCTestCase {
 
         XCTAssertEqual(
             snapshot.featureRows.map(\.kind),
-            [.windowsStyleCut, .mouseWheelWindowsScroll, .pressedKeysOverlay, .virtualKeyboard, .hiddenBar, .networkMonitor, .hotKeyIconFlash, .advancedHotkeys]
+            [.windowsStyleCut, .mouseWheelWindowsScroll, .pressedKeysOverlay, .virtualKeyboard, .hiddenBar, .networkMonitor, .hotKeyIconFlash]
         )
         XCTAssertEqual(
             snapshot.generalRows.map(\.kind),
@@ -496,20 +594,6 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(row?.isOn, true)
     }
 
-    func testToolboxSnapshotReflectsAdvancedHotkeysEnabledState() {
-        let model = makeModel(advancedHotkeysEnabled: true)
-        let snapshot = model.toolboxSnapshot(
-            automaticUpdateChecksEnabled: false,
-            showsAutomaticUpdateChecksControl: true,
-            canCheckForUpdates: true,
-            showsCheckForUpdatesAction: true
-        )
-
-        let advancedHotkeysRow = snapshot.featureRows.first { $0.kind == .advancedHotkeys }
-
-        XCTAssertEqual(advancedHotkeysRow?.isOn, true)
-    }
-
     func testAppearanceModeDefaultsToSystemAndCanBeUpdated() {
         let application = NSApplication.shared
         let originalAppearance = application.appearance
@@ -535,7 +619,7 @@ final class AppModelTests: XCTestCase {
             showsCheckForUpdatesAction: false
         )
 
-        XCTAssertEqual(snapshot.featureRows.map(\.kind), [.windowsStyleCut, .mouseWheelWindowsScroll, .pressedKeysOverlay, .virtualKeyboard, .hiddenBar, .networkMonitor, .hotKeyIconFlash, .advancedHotkeys])
+        XCTAssertEqual(snapshot.featureRows.map(\.kind), [.windowsStyleCut, .mouseWheelWindowsScroll, .pressedKeysOverlay, .virtualKeyboard, .hiddenBar, .networkMonitor, .hotKeyIconFlash])
         XCTAssertEqual(snapshot.generalRows.map(\.kind), [.language, .appearanceMode, .launchAtLogin])
         XCTAssertEqual(snapshot.aboutAndUpdateRows.map(\.kind), [.currentVersion, .help])
     }
@@ -549,7 +633,7 @@ final class AppModelTests: XCTestCase {
             showsCheckForUpdatesAction: false
         )
 
-        XCTAssertEqual(snapshot.featureRows.map(\.kind), [.windowsStyleCut, .mouseWheelWindowsScroll, .pressedKeysOverlay, .virtualKeyboard, .hiddenBar, .networkMonitor, .hotKeyIconFlash, .advancedHotkeys])
+        XCTAssertEqual(snapshot.featureRows.map(\.kind), [.windowsStyleCut, .mouseWheelWindowsScroll, .pressedKeysOverlay, .virtualKeyboard, .hiddenBar, .networkMonitor, .hotKeyIconFlash])
         XCTAssertEqual(snapshot.generalRows.map(\.kind), [.language, .appearanceMode, .launchAtLogin])
         XCTAssertEqual(snapshot.aboutAndUpdateRows.map(\.kind), [.automaticallyCheckForUpdates, .currentVersion, .help])
         XCTAssertEqual(snapshot.aboutAndUpdateRows[0].isOn, true)
@@ -892,27 +976,29 @@ final class AppModelTests: XCTestCase {
         )
     }
 
-    func testSetAdvancedHotkeysEnabledUpdatesConfigurationWithoutRefreshingRegistrations() {
-        let hotKeyManager = HotKeyManagerSpy()
-        let model = makeModel(hotKeyManager: hotKeyManager)
-        let initialUpdateCount = hotKeyManager.updateCallCount
+    func testModifierChangesReregisterExistingKeysAndRestoreReservedKeysWhenSwitchingBack() {
+        let manager = HotKeyManagerSpy()
+        let binding = makeBinding(named: "Safari", shortcut: AppShortcut(keyCode: 8, modifiers: .option))
+        let model = makeModel(hotKeyManager: manager, bindings: [binding])
 
-        model.setAdvancedHotkeysEnabled(true)
+        model.setHotkeyModifiers(.command)
+        XCTAssertEqual(model.hotkeyModifiers, .command)
+        XCTAssertEqual(model.shortcut(for: binding.id), AppShortcut(keyCode: 8, modifiers: .command))
+        XCTAssertTrue(model.hasUnavailableShortcut(model.configuration.bindings[0]))
+        XCTAssertTrue(manager.lastRequests.isEmpty)
 
-        XCTAssertTrue(model.advancedHotkeysEnabled)
-        XCTAssertEqual(model.configuration.advancedHotkeysEnabled, true)
-        XCTAssertEqual(hotKeyManager.updateCallCount, initialUpdateCount)
-        XCTAssertEqual(
-            model.statusMessage,
-            LocalizationManager.shared.string(for: .advancedHotkeysEnabled)
-        )
+        model.setHotkeyModifiers([.option, .shift])
+        model.setHotkeyModifiers(.shift)
+        model.setHotkeyModifiers([])
+        XCTAssertEqual(model.hotkeyModifiers, [.option, .shift])
+        XCTAssertEqual(manager.lastRequests.map(\.shortcut), [AppShortcut(keyCode: 8, modifiers: [.option, .shift])])
     }
 
     func testShortcutRecordingSuspendsHotKeysAndRestoresUpdatedRegistrations() {
         let hotKeyManager = HotKeyManagerSpy()
         let toggleService = ToggleServiceSpy()
         let originalShortcut = AppShortcut(keyCode: 2, modifiers: [.option])
-        let updatedShortcut = AppShortcut(keyCode: 2, modifiers: [.command, .option])
+        let updatedShortcut = AppShortcut(keyCode: 5, modifiers: .option)
         let binding = makeBinding(named: "Safari", shortcut: originalShortcut)
         let model = makeModel(
             hotKeyManager: hotKeyManager,
@@ -1143,12 +1229,15 @@ final class AppModelTests: XCTestCase {
         )
         let hotKeyManager = HotKeyManagerSpy(failures: [.binding(binding.id)])
 
-        _ = makeModel(
+        let model = makeModel(
             hotKeyManager: hotKeyManager,
             bindings: [binding],
             performanceDiagnosticsRecorder: recorder
         )
 
+        XCTAssertFalse(model.isBindingRegistered(binding.id))
+        XCTAssertTrue(model.registrationFailed(for: binding.id))
+        XCTAssertTrue(model.overlayBindings.isEmpty)
         let refreshMetadata = recorder.snapshot()
             .durationSamples["registration.refreshHotKeys"]?
             .first?
@@ -1186,9 +1275,23 @@ final class AppModelTests: XCTestCase {
         XCTAssertTrue(hotKeyManager.lastRequests.contains { $0.action == .binding(binding.id) })
     }
 
+    func testQueuedHotkeyIsIgnoredAfterModifierChangeOrDisable() {
+        let executor = BindingActionExecutorSpy()
+        let shortcut = AppShortcut(keyCode: 12, modifiers: .option)
+        let binding = makeBinding(named: "Safari", shortcut: shortcut)
+        let model = makeModel(bindingActionExecutor: executor, bindings: [binding])
+
+        model.setHotkeyModifiers([.control, .option])
+        model.handleHotKeyAction(.binding(binding.id), shortcut: shortcut, frontmostProcessIdentifier: nil)
+        let currentShortcut = AppShortcut(keyCode: 12, modifiers: [.control, .option])
+        model.setBindingEnabled(false, for: binding.id)
+        model.handleHotKeyAction(.binding(binding.id), shortcut: currentShortcut, frontmostProcessIdentifier: nil)
+        XCTAssertTrue(executor.calls.isEmpty)
+    }
+
     func testHandleHotKeyActionRoutesBindingThroughToggleService() {
         let toggleService = ToggleServiceSpy()
-        let binding = makeBinding(named: "Safari")
+        let binding = makeBinding(named: "Safari", shortcut: AppShortcut(keyCode: 12, modifiers: .option))
         let model = makeModel(toggleService: toggleService, bindings: [binding])
 
         model.handleHotKeyAction(
@@ -3576,7 +3679,9 @@ final class AppModelTests: XCTestCase {
             model.isBindingInvalid(binding.id) &&
                 !model.isBindingRegistered(binding.id)
         })
-        XCTAssertTrue(model.isBindingRegistered(unaffectedBinding.id))
+        XCTAssertEqual(manager.lastRequests.map(\.action), [.binding(unaffectedBinding.id)])
+        XCTAssertTrue(model.registrationFailed(for: unaffectedBinding.id))
+        XCTAssertFalse(model.isBindingRegistered(unaffectedBinding.id))
         XCTAssertEqual(
             Set(model.bindings.map(\.id)),
             Set([binding.id, unaffectedBinding.id])
@@ -4037,7 +4142,7 @@ final class AppModelTests: XCTestCase {
         hiddenBarSupported: Bool = true,
         networkStatusEnabled: Bool = false,
         hotKeyIconFlashEnabled: Bool = false,
-        advancedHotkeysEnabled: Bool = false,
+        hotkeyModifiers: AppShortcutModifiers = .option,
         activityMonitorHotKeyEnabled: Bool = false,
         accessibilityPermissionGranted: Bool = true,
         accessibilityPermissionStatusProvider:
@@ -4070,7 +4175,7 @@ final class AppModelTests: XCTestCase {
                 bindings: bindings,
                 windowsStyleCutEnabled: windowsStyleCutEnabled,
                 pressedKeysOverlayEnabled: pressedKeysOverlayEnabled,
-                advancedHotkeysEnabled: advancedHotkeysEnabled,
+                hotkeyModifiers: hotkeyModifiers,
                 activityMonitorHotKeyEnabled: activityMonitorHotKeyEnabled,
                 hotKeyIconFlashEnabled: hotKeyIconFlashEnabled,
                 hiddenBarEnabled: hiddenBarEnabled,
@@ -4114,6 +4219,11 @@ final class AppModelTests: XCTestCase {
         }
         return model
     }
+}
+
+// Remains offscreen while exercising the recorder's key-window event path.
+private final class ModifierRecordingTestWindow: NSWindow {
+    override var isKeyWindow: Bool { true }
 }
 
 @MainActor

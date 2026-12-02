@@ -20,8 +20,21 @@ struct SettingsWindowHomeView: View {
                 }
 
                 SettingsListSection(title: localized(.settingsSectionFeatures)) {
+                    SettingsFeatureRow(
+                        titleKey: .hotkeyModifiers,
+                        systemImage: "command",
+                        value: model.hotkeyModifiers.displayString,
+                        spokenValue: HotkeyModifierSettingsView.accessibilitySummary(for: model.hotkeyModifiers),
+                        action: model.showHotkeyModifierSettings
+                    )
+                    SettingsListSeparator()
                     ForEach(Array(toolboxSnapshot.featureRows.enumerated()), id: \.element.id) { index, row in
-                        SettingsFeatureRow(row: row) {
+                        SettingsFeatureRow(
+                            titleKey: row.kind.presentation.titleKey,
+                            systemImage: row.kind.presentation.systemImage,
+                            value: localized(row.status.localizationKey),
+                            valueColor: row.status == .permissionRequired ? .orange : .secondary
+                        ) {
                             onOpenFeature(row.kind)
                         }
                         if index < toolboxSnapshot.featureRows.count - 1 {

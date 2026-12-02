@@ -67,8 +67,8 @@ final class AppController: ObservableObject {
             revealDelay: { resolvedModel.virtualKeyboardRevealDelay },
             performanceDiagnosticsRecorder: performanceDiagnosticsRecorder,
             allowsGlobalKeyMonitoring: { AccessibilityPermissionChecker.isGranted() },
-            isOverlayAvailable: { resolvedModel.virtualKeyboardRuntimeEnabled && !resolvedModel.overlayBindings.isEmpty },
-            onReveal: { overlayPanelController.show() },
+            isOverlayAvailable: { resolvedModel.virtualKeyboardRuntimeEnabled && !resolvedModel.isShortcutRecordingActive },
+            onReveal: { overlayPanelController.show(side: $0) },
             onDismiss: { overlayPanelController.hide() })
 
         resolvedModel.beforeBindingAction = { [weak optionHoldController] in

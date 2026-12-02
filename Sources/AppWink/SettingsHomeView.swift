@@ -103,6 +103,10 @@ struct SettingsHomeView: View {
                 headerActions
             }
 
+            Text(localized(.hotkeyModifiers) + "  " + model.hotkeyModifiers.displayString)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.secondary)
+
             if !model.validationMessages.isEmpty {
                 issuesPanel
             }
@@ -350,6 +354,12 @@ struct SettingsHomeView: View {
                     issueBadge(
                         title: localized(.openingApplicationUnavailable)
                     )
+                } else if model.hasUnavailableShortcut(binding) {
+                    issueBadge(title: localized(.unavailable))
+                        .help(localized(.hotkeyUnavailable))
+                } else if model.registrationFailed(for: binding.id) {
+                    issueBadge(title: localized(.unavailable))
+                        .help(localized(.hotKeyRegistrationFailed, presentation.displayName))
                 } else if model.isBindingDuplicateShortcut(binding.id) {
                     issueBadge(title: conflictBadgeTitle(for: binding.id))
                 }
@@ -576,7 +586,8 @@ struct SettingsHomeView: View {
                     shortcut: Binding(
                         get: { model.shortcut(for: bindingID) },
                         set: { model.setShortcut($0, for: bindingID) }),
-                    allowsAdvancedHotkeys: model.advancedHotkeysEnabled,
+                    hotkeyModifiers: model.hotkeyModifiers,
+                    onUnavailableKey: model.showUnavailableShortcutMessage,
                     onRecordingChanged: model.setShortcutRecordingActive,
                     placeholder: localized(.notConfigured),
                     controlHeight: SettingsDesignTokens.ShortcutRecorder.height
@@ -592,7 +603,7 @@ struct SettingsHomeView: View {
     }
 
     private func readOnlyShortcutField(for bindingID: UUID) -> some View {
-        Text(model.shortcut(for: bindingID)?.displayString ?? localized(.notConfigured))
+        Text(model.shortcut(for: bindingID)?.keyDisplayName ?? localized(.notConfigured))
             .font(.system(size: 14, weight: .semibold, design: .rounded))
             .foregroundStyle(.primary)
             .lineLimit(1)
@@ -603,7 +614,7 @@ struct SettingsHomeView: View {
                 Capsule(style: .continuous)
                     .strokeBorder(Color.white.opacity(0.24), lineWidth: 1)
             )
-            .accessibilityLabel(model.shortcut(for: bindingID)?.displayString ?? localized(.notConfigured))
+            .accessibilityLabel(model.shortcut(for: bindingID)?.keyDisplayName ?? localized(.notConfigured))
     }
 
     /// 生效开关保持原生外观，不再额外叠加 hover 提示。

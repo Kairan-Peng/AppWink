@@ -1,4 +1,5 @@
 import AppKit
+import AppWinkCore
 import SwiftUI
 
 @MainActor
@@ -17,7 +18,7 @@ final class QuickSwitchOverlayPanelController {
     }
 
     /// 每次展示前重新注入最新模型，确保绑定列表和图标状态实时刷新。
-    func show() {
+    func show(side: QuickSwitchKeyboardLayout.Side) {
         let intervalToken = performanceDiagnosticsRecorder.beginInterval(
             category: .overlay,
             name: "quickSwitchShow"
@@ -26,7 +27,7 @@ final class QuickSwitchOverlayPanelController {
             performanceDiagnosticsRecorder.endInterval(intervalToken)
         }
 
-        guard let model, !model.overlayBindings.isEmpty else {
+        guard let model, model.virtualKeyboardRuntimeEnabled else {
             hide()
             return
         }
@@ -36,7 +37,7 @@ final class QuickSwitchOverlayPanelController {
         panel.appearance = NSApp.effectiveAppearance
 
         panel.contentView = NSHostingView(
-            rootView: QuickSwitchOverlayPanelRootView()
+            rootView: QuickSwitchOverlayPanelRootView(side: side)
                 .environmentObject(model)
                 .environment(\.colorScheme, currentSystemColorScheme()))
 
@@ -108,10 +109,13 @@ private final class QuickSwitchOverlayPanel: NSPanel {
 
 /// 用一个极薄的 SwiftUI 根视图包装遮罩和实际内容，便于直接注入环境对象。
 private struct QuickSwitchOverlayPanelRootView: View {
+    let side: QuickSwitchKeyboardLayout.Side
     @EnvironmentObject private var model: AppModel
 
     var body: some View {
         QuickSwitchOverlayView(
+            side: side,
+            modifiers: model.hotkeyModifiers,
             bindings: model.overlayBindings,
             targetPresentation: { model.targetPresentation(for: $0) })
         .frame(maxWidth: .infinity, maxHeight: .infinity)

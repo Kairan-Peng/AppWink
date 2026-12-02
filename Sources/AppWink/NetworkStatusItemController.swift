@@ -1,6 +1,7 @@
 import AppKit
 import AppWinkCore
 import Foundation
+import SwiftUI
 
 enum NetworkStatusItemMetrics {
     static let width: CGFloat = 56
@@ -207,7 +208,11 @@ protocol NetworkStatusItemDisplaying: AnyObject {
 }
 
 @MainActor
-final class AppKitNetworkStatusItemDisplay: NetworkStatusItemDisplaying {
+final class AppKitNetworkStatusItemDisplay: NSObject, NetworkStatusItemDisplaying, NSPopoverDelegate {
+    private let activity = NetworkApplicationTrafficMonitor()
+    private var popover: NSPopover?
+    private var localMonitor: Any?
+    private var globalMonitor: Any?
     private(set) var statusItem: NSStatusItem?
 
     func install() {
@@ -221,8 +226,8 @@ final class AppKitNetworkStatusItemDisplay: NetworkStatusItemDisplaying {
         item.button?.title = ""
         item.button?.imagePosition = .imageOnly
         item.button?.imageScaling = .scaleNone
-        item.button?.target = nil
-        item.button?.action = nil
+        item.button?.target = self
+        item.button?.action = #selector(toggleActivity(_:))
         item.button?.isEnabled = true
         statusItem = item
     }
@@ -240,10 +245,114 @@ final class AppKitNetworkStatusItemDisplay: NetworkStatusItemDisplaying {
         button.toolTip = presentation.accessibilityText
     }
 
+    @objc private func toggleActivity(_ sender: NSStatusBarButton) {
+        if let popover, popover.isShown {
+            popover.performClose(nil)
+            return
+        }
+        let popover = NSPopover()
+        // One owner dismisses the popover, including clicks on the toggle itself.
+        popover.behavior = .applicationDefined
+        popover.animates = false
+        popover.delegate = self
+        popover.contentViewController = NSHostingController(rootView: NetworkActivityPopover(monitor: activity))
+        self.popover = popover
+        activity.start()
+        popover.show(relativeTo: sender.bounds, of: sender, preferredEdge: .minY)
+        if popover.isShown {
+            startMonitoringDismissal()
+        } else {
+            self.popover = nil
+            activity.stop()
+        }
+    }
+
+    private func startMonitoringDismissal() {
+        stopMonitoringDismissal()
+        let buttons: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
+        localMonitor = NSEvent.addLocalMonitorForEvents(matching: buttons.union(.keyDown)) { [weak self] event in
+            guard let self else { return event }
+            if event.type == .keyDown {
+                if event.keyCode == 53, popover?.isShown == true {
+                    popover?.performClose(nil)
+                    return nil
+                }
+            } else {
+                dismissIfOutside(event, localWindow: event.window)
+            }
+            return event
+        }
+        globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: buttons) { [weak self] event in
+            MainActor.assumeIsolated { self?.dismissIfOutside(event, localWindow: nil) }
+        }
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self, selector: #selector(activeSpaceChanged(_:)), name: NSWorkspace.activeSpaceDidChangeNotification, object: nil
+        )
+    }
+
+    private func dismissIfOutside(_ event: NSEvent, localWindow: NSWindow?) {
+        guard let popover, popover.isShown, let button = statusItem?.button else { return }
+        let buttonWindow = button.window
+        let buttonFrame = buttonWindow?.convertToScreen(button.convert(button.bounds, to: nil))
+        let point: NSPoint
+        if let localWindow {
+            point = localWindow.convertPoint(toScreen: event.locationInWindow)
+        } else if let location = event.cgEvent?.location, let mainDisplay = NSScreen.screens.first {
+            point = NSPoint(x: location.x, y: mainDisplay.frame.maxY - location.y)
+        } else {
+            point = NSEvent.mouseLocation
+        }
+        if Self.isOutsideClick(
+            at: point, targetWindow: localWindow?.windowNumber,
+            popoverWindow: popover.contentViewController?.view.window?.windowNumber,
+            buttonWindow: buttonWindow?.windowNumber, buttonFrame: buttonFrame,
+            isLeftButton: event.type == .leftMouseDown
+        ) {
+            popover.performClose(nil)
+        }
+    }
+
+    static func isOutsideClick(
+        at point: NSPoint, targetWindow: Int?, popoverWindow: Int?, buttonWindow: Int?,
+        buttonFrame: NSRect?, isLeftButton: Bool
+    ) -> Bool {
+        if let popoverWindow, targetWindow == popoverWindow { return false }
+        // The system may relay a menu-bar click from another process. Let the
+        // status button action close its own popover on that same click.
+        if isLeftButton, targetWindow == nil || targetWindow == buttonWindow,
+           buttonFrame?.contains(point) == true { return false }
+        return true
+    }
+
+    @objc private func activeSpaceChanged(_ notification: Notification) { popover?.performClose(nil) }
+
+    private func stopMonitoringDismissal() {
+        if let localMonitor { NSEvent.removeMonitor(localMonitor) }
+        if let globalMonitor { NSEvent.removeMonitor(globalMonitor) }
+        localMonitor = nil
+        globalMonitor = nil
+        NSWorkspace.shared.notificationCenter.removeObserver(self, name: NSWorkspace.activeSpaceDidChangeNotification, object: nil)
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        guard (notification.object as? NSPopover) === popover else { return }
+        stopMonitoringDismissal()
+        activity.stop()
+        popover = nil
+    }
+
     func remove() {
+        stopMonitoringDismissal()
+        popover?.close()
+        popover = nil
+        activity.stop()
         guard let statusItem else { return }
         NSStatusBar.system.removeStatusItem(statusItem)
         self.statusItem = nil
+    }
+
+    isolated deinit {
+        stopMonitoringDismissal()
     }
 }
 

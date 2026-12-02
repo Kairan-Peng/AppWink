@@ -47,8 +47,10 @@ enum QuickSwitchOverlayLegacyStyle {
     }
 }
 
-/// 长按 `Option` 时展示的快捷切换面板，只渲染已启用且已注册的字母/数字热键。
+/// Displays registered targets on the half of the keyboard selected by the Option gesture.
 struct QuickSwitchOverlayView: View {
+    let side: QuickSwitchKeyboardLayout.Side
+    let modifiers: AppShortcutModifiers
     let bindings: [HotkeyBinding]
     let targetPresentation: (HotkeyBinding) -> HotkeyTargetPresentation
 
@@ -97,85 +99,70 @@ struct QuickSwitchOverlayView: View {
     }
 
     private var keyboardRows: some View {
-        VStack(alignment: .leading, spacing: QuickSwitchTokens.rowSpacing) {
-            ForEach(Array(QuickSwitchKeyboardLayout.rows.enumerated()), id: \.offset) { rowIndex, row in
-                HStack(alignment: .top, spacing: QuickSwitchTokens.keySpacing) {
+        let bindingsByKeyCode = bindings.reduce(into: [UInt16: HotkeyBinding]()) { result, binding in
+            if let shortcut = binding.shortcut, shortcut.modifiers == modifiers {
+                result[shortcut.keyCode] = binding
+            }
+        }
+        return VStack(alignment: side == .left ? .leading : .trailing, spacing: QuickSwitchTokens.rowSpacing) {
+            ForEach(Array(QuickSwitchKeyboardLayout.rowsWithEdgeReferences(for: side).enumerated()), id: \.offset) { rowIndex, row in
+                HStack(spacing: QuickSwitchTokens.keySpacing) {
                     ForEach(row) { key in
                         QuickSwitchOverlayKeyView(
                             key: key,
-                            binding: binding(for: key),
+                            modifiers: modifiers,
+                            binding: binding(for: key, in: bindingsByKeyCode),
                             targetPresentation: targetPresentation,
-                            width: keyWidth(for: key.widthUnits),
+                            width: keyWidth(for: key.widthUnits) + (key.label == "space" ? visibleKeyboardWidth - rowWidth(for: row) : 0),
                             height: rowHeight(for: rowIndex))
                     }
                 }
+                .fixedSize(horizontal: true, vertical: false)
+                .frame(width: visibleKeyboardWidth, alignment: side == .left ? .leading : .trailing)
             }
         }
-        .frame(width: visibleKeyboardWidth, alignment: .leading)
         .compositingGroup()
         .mask(keyboardFadeMask)
     }
 
-    private var keyboardFadeMask: some View {
-        let start = fadeStartLocation
-        let midpoint = min(max(start + ((1 - start) * QuickSwitchTokens.fadeMidpointProgress), start), 1)
-
+    private var keyboardFadeMask: LinearGradient {
+        // Match the original half-key fade and keep every assignable key fully visible.
+        let span = QuickSwitchTokens.keyUnitWidth / 2 / visibleKeyboardWidth
+        let start = 1 - span
         return LinearGradient(
             stops: [
                 .init(color: .white, location: 0),
                 .init(color: .white, location: start),
-                .init(color: .white.opacity(QuickSwitchTokens.fadeDimOpacity), location: midpoint),
-                .init(color: .clear, location: 1),
+                .init(color: .white.opacity(QuickSwitchTokens.fadeDimOpacity),
+                      location: start + span * QuickSwitchTokens.fadeMidpointProgress),
                 .init(color: .clear, location: 1),
             ],
-            startPoint: .leading,
-            endPoint: .trailing)
+            startPoint: side == .left ? .leading : .trailing,
+            endPoint: side == .left ? .trailing : .leading)
     }
 
-    private var fadeStartLocation: CGFloat {
-        normalizedMaskLocation(for: centerX(of: "letter-n") ?? visibleKeyboardWidth * 0.9)
-    }
-
-    private var bindingsByKeyCode: [UInt16: HotkeyBinding] {
-        Dictionary(uniqueKeysWithValues: bindings.compactMap { binding in
-            guard let keyCode = QuickSwitchKeyboardLayout.key(for: binding.shortcut)?.keyCode else {
-                return nil
-            }
-
-            return (keyCode, binding)
-        })
-    }
-
-    private var contentWidth: CGFloat {
-        visibleKeyboardWidth
-    }
-
-    private var fullKeyboardWidth: CGFloat {
-        QuickSwitchKeyboardLayout.rows
-            .map { rowWidth(for: $0) }
-            .max() ?? 0
+    private var rows: [[QuickSwitchKeyboardLayout.Key]] {
+        QuickSwitchKeyboardLayout.rows(for: side)
     }
 
     private var visibleKeyboardWidth: CGFloat {
-        trailingEdge(of: "letter-n") ?? fullKeyboardWidth
+        (rows.map { rowWidth(for: $0) }.max() ?? 0) + QuickSwitchTokens.keySpacing + QuickSwitchTokens.keyUnitWidth
+    }
+
+    private var contentWidth: CGFloat {
+        visibleKeyboardWidth + QuickSwitchTokens.panelPadding * 2
     }
 
     private var contentHeight: CGFloat {
-        let rows = CGFloat(QuickSwitchKeyboardLayout.rows.count)
-        let verticalSpacing = QuickSwitchTokens.rowSpacing * max(rows - 1, 0)
+        let verticalSpacing = QuickSwitchTokens.rowSpacing * CGFloat(max(rows.count - 1, 0))
         let titleBlockHeight = QuickSwitchTokens.titleFontSize + QuickSwitchTokens.titleSpacing
-        let rowHeights = QuickSwitchKeyboardLayout.rows.indices.reduce(CGFloat.zero) { partialResult, index in
-            partialResult + rowHeight(for: index)
-        }
+        let rowHeights = rows.indices.reduce(CGFloat.zero) { $0 + rowHeight(for: $1) }
         return (QuickSwitchTokens.panelPadding * 2) + titleBlockHeight + rowHeights + verticalSpacing
     }
 
-    private func binding(for key: QuickSwitchKeyboardLayout.Key) -> HotkeyBinding? {
-        guard let keyCode = key.keyCode else {
-            return nil
-        }
-
-        return bindingsByKeyCode[keyCode]
+    private func binding(for key: QuickSwitchKeyboardLayout.Key, in bindings: [UInt16: HotkeyBinding]) -> HotkeyBinding? {
+        guard case let .main(code) = key.role, key.isConfigurable(with: modifiers) else { return nil }
+        return bindings[code]
     }
 
     private func keyWidth(for widthUnits: Double) -> CGFloat {
@@ -196,65 +183,11 @@ struct QuickSwitchOverlayView: View {
         return content + spacing
     }
 
-    private func trailingEdge(of keyID: String) -> CGFloat? {
-        for row in QuickSwitchKeyboardLayout.rows {
-            var cursorX: CGFloat = 0
-
-            for (index, key) in row.enumerated() {
-                if index > 0 {
-                    cursorX += QuickSwitchTokens.keySpacing
-                }
-
-                let trailingX = cursorX + keyWidth(for: key.widthUnits)
-                if key.id == keyID {
-                    return trailingX
-                }
-
-                cursorX = trailingX
-            }
-        }
-
-        return nil
-    }
-
-    private func centerX(of keyID: String) -> CGFloat? {
-        for row in QuickSwitchKeyboardLayout.rows {
-            var cursorX: CGFloat = 0
-
-            for (index, key) in row.enumerated() {
-                if index > 0 {
-                    cursorX += QuickSwitchTokens.keySpacing
-                }
-
-                let width = keyWidth(for: key.widthUnits)
-                let centerX = cursorX + (width / 2)
-                if key.id == keyID {
-                    return centerX
-                }
-
-                cursorX += width
-            }
-        }
-
-        return nil
-    }
-
-    private func normalizedMaskLocation(for x: CGFloat) -> CGFloat {
-        let normalized = x / max(visibleKeyboardWidth, 1)
-        return min(max(normalized, 0), 1)
-    }
-
     /// 大屏保持原始尺寸，小屏按比例缩放，避免覆盖层超出屏幕。
     private func scaleFactor(for availableSize: CGSize) -> CGFloat {
-        let horizontalScale = max(
-            QuickSwitchTokens.minimumScale,
-            min(1, (availableSize.width - QuickSwitchTokens.scaleSafeInset) / max(contentWidth, 1))
-        )
-        let verticalScale = max(
-            QuickSwitchTokens.minimumScale,
-            min(1, (availableSize.height - QuickSwitchTokens.scaleSafeInset) / max(contentHeight, 1))
-        )
-        return min(horizontalScale, verticalScale)
+        let horizontal = (availableSize.width - QuickSwitchTokens.viewportPadding * 2) / max(contentWidth, 1)
+        let vertical = (availableSize.height - QuickSwitchTokens.viewportPadding * 2) / max(contentHeight, 1)
+        return max(0, min(1, horizontal, vertical))
     }
 }
 
@@ -262,30 +195,22 @@ private struct QuickSwitchOverlayKeyView: View {
     @Environment(\.colorScheme) private var colorScheme
 
     let key: QuickSwitchKeyboardLayout.Key
+    let modifiers: AppShortcutModifiers
     let binding: HotkeyBinding?
     let targetPresentation: (HotkeyBinding) -> HotkeyTargetPresentation
     let width: CGFloat
     let height: CGFloat
 
     private var isReferenceKey: Bool {
-        key.role == .reference
+        !key.isConfigurable(with: modifiers)
     }
 
-    private var hasBinding: Bool {
-        binding != nil
+    private var isSelectedModifier: Bool {
+        guard case let .modifier(value) = key.role else { return false }
+        return modifiers.contains(value)
     }
 
-    private var isFunctionReferenceKey: Bool {
-        key.id.hasPrefix("f") && key.id != "fn"
-    }
-
-    private var isBottomRowReferenceKey: Bool {
-        ["fn", "control", "option", "command", "space"].contains(key.id)
-    }
-
-    private var isBottomModifierReferenceKey: Bool {
-        ["fn", "control", "option", "command"].contains(key.id)
-    }
+    private var hasBinding: Bool { binding != nil }
 
     private var keyShape: RoundedRectangle {
         RoundedRectangle(cornerRadius: QuickSwitchOverlayLegacyStyle.keyCornerRadius, style: .continuous)
@@ -303,7 +228,7 @@ private struct QuickSwitchOverlayKeyView: View {
         }
         .frame(width: width, height: height, alignment: .topLeading)
         .background(keyBackground, in: keyShape)
-        .overlay(keyShape.strokeBorder(keyBorderColor, lineWidth: 1))
+        .overlay(keyShape.strokeBorder(keyBorderColor, lineWidth: isSelectedModifier ? 2 : 1))
         .shadow(
             color: hasBinding
                 ? .black.opacity(QuickSwitchOverlayLegacyStyle.boundKeyShadowOpacity)
@@ -313,109 +238,21 @@ private struct QuickSwitchOverlayKeyView: View {
         )
     }
 
-    private var keyHeader: some View {
+    private var referenceKeyContent: some View {
         Text(key.label)
-            .font(.system(size: referenceKeyFontSize, weight: .semibold, design: .rounded))
-            .foregroundStyle(isReferenceKey ? Color.secondary.opacity(0.42) : Color.secondary)
-            .opacity(isReferenceKey ? 0.48 : 1)
+            .font(.system(size: QuickSwitchTokens.standardReferenceFontSize, weight: isSelectedModifier ? .bold : .semibold, design: .rounded))
+            .foregroundStyle(isSelectedModifier ? Color.primary : Color.secondary.opacity(0.66))
             .lineLimit(1)
-            .minimumScaleFactor(0.72)
-    }
-
-    private var referenceKeyFontSize: CGFloat {
-        if isFunctionReferenceKey {
-            return QuickSwitchTokens.functionReferenceFontSize
-        }
-
-        if isReferenceKey {
-            return QuickSwitchTokens.standardReferenceFontSize
-        }
-
-        return 12
-    }
-
-    private var referenceKeyContent: AnyView {
-        if isBottomRowReferenceKey {
-            return AnyView(bottomRowReferenceContent)
-        } else {
-            return AnyView(standardReferenceKeyContent)
-        }
-    }
-
-    private var standardReferenceKeyContent: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            keyHeader
-
-            Spacer(minLength: 0)
-            referencePlaceholder
-        }
-        .padding(10)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-
-    private var bottomRowReferenceContent: some View {
-        ZStack(alignment: .bottomLeading) {
-            if key.id == "space" {
-                Text(key.label)
-                    .font(.system(size: QuickSwitchTokens.bottomReferenceFontSize, weight: .semibold, design: .rounded))
-                    .foregroundStyle(Color.secondary.opacity(0.34))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.leading, 16)
-                    .padding(.bottom, 8)
-            } else if isBottomModifierReferenceKey {
-                bottomModifierLegend
-                    .padding(.leading, 12)
-                    .padding(.bottom, 8)
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
-    }
-
-    private var bottomModifierLegend: some View {
-        VStack(alignment: .leading, spacing: 1.5) {
-            if let symbol = bottomModifierSymbol {
-                Text(symbol)
-                    .font(.system(size: QuickSwitchTokens.bottomReferenceFontSize, weight: .semibold, design: .rounded))
-                    .foregroundStyle(Color.secondary.opacity(0.4))
-            }
-
-            Text(bottomModifierTitle)
-                .font(.system(size: QuickSwitchTokens.bottomReferenceFontSize, weight: .semibold, design: .rounded))
-                .foregroundStyle(Color.secondary.opacity(0.34))
-                .lineLimit(1)
-                .minimumScaleFactor(0.9)
-        }
-    }
-
-    private var bottomModifierSymbol: String? {
-        switch key.id {
-        case "control":
-            return "⌃"
-        case "option":
-            return "⌥"
-        case "command":
-            return "⌘"
-        default:
-            return nil
-        }
-    }
-
-    private var bottomModifierTitle: String {
-        switch key.id {
-        case "fn":
-            return "fn"
-        case "control":
-            return "control"
-        case "option":
-            return "option"
-        case "command":
-            return "command"
-        default:
-            return key.label
-        }
+            .minimumScaleFactor(0.75)
+            .padding(10)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: key.label == "space" ? .bottom : .bottomLeading)
     }
 
     private var keyBackground: AnyShapeStyle {
+        if isSelectedModifier {
+            return AnyShapeStyle(Color.accentColor.opacity(0.25))
+        }
+
         if hasBinding {
             return AnyShapeStyle(
                 LinearGradient(
@@ -435,6 +272,8 @@ private struct QuickSwitchOverlayKeyView: View {
     }
 
     private var keyBorderColor: Color {
+        if isSelectedModifier { return .accentColor }
+
         if hasBinding {
             return .white.opacity(QuickSwitchOverlayLegacyStyle.boundKeyStrokeOpacity)
         }
@@ -442,14 +281,6 @@ private struct QuickSwitchOverlayKeyView: View {
         return .white.opacity(isReferenceKey
             ? QuickSwitchOverlayLegacyStyle.referenceKeyStrokeOpacity
             : QuickSwitchOverlayLegacyStyle.shortcutKeyStrokeOpacity)
-    }
-
-    private var referencePlaceholder: some View {
-        RoundedRectangle(cornerRadius: 8, style: .continuous)
-            .fill(.white.opacity(0.03))
-            .frame(width: min(width * 0.58, 74), height: 12)
-            .blur(radius: 7.4)
-            .opacity(0.3)
     }
 
     private var shortcutPlaceholder: some View {

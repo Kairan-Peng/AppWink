@@ -92,10 +92,14 @@ final class AppModel: ObservableObject {
     private var bindingAvailabilityCache:
         [UUID: CachedBindingAvailability] = [:]
     private var bindingActionGenerationByBindingID: [UUID: UUID] = [:]
+    @Published private var registrationResults: [HotKeyRegistrationAction: Bool] = [:]
     private var duplicateShortcutBindingIDs: Set<UUID> = []
     private var conflictingBindingIDsByBindingID: [UUID: Set<UUID>] = [:]
     private var pendingStatusDismissWorkItem: DispatchWorkItem?
-    private var isShortcutRecordingActive = false
+    private enum RecordingSource { case binding, modifiers }
+    private var recordingSources: Set<RecordingSource> = []
+    var isShortcutRecordingActive: Bool { !recordingSources.isEmpty }
+
     /// 启动时加载配置，并同步初始化校验结果、权限状态和热键注册。
     init(
         store: UserDefaultsAppConfigurationStore = UserDefaultsAppConfigurationStore(),
@@ -243,8 +247,8 @@ final class AppModel: ObservableObject {
         configuration.pressedKeysOverlayEnabled
     }
 
-    var advancedHotkeysEnabled: Bool {
-        configuration.advancedHotkeysEnabled
+    var hotkeyModifiers: AppShortcutModifiers {
+        configuration.hotkeyModifiers
     }
 
     var virtualKeyboardEnabled: Bool {
@@ -336,7 +340,6 @@ final class AppModel: ObservableObject {
                 hiddenBarSupported: hiddenBarSupported,
                 networkStatusEnabled: configuration.networkStatusEnabled,
                 hotKeyIconFlashEnabled: configuration.hotKeyIconFlashEnabled,
-                advancedHotkeysEnabled: configuration.advancedHotkeysEnabled,
                 automaticUpdateChecksEnabled: automaticUpdateChecksEnabled,
                 showsAutomaticUpdateChecksControl: showsAutomaticUpdateChecksControl,
                 accessibilityPermissionGranted: accessibilityPermissionGranted,
@@ -421,7 +424,8 @@ final class AppModel: ObservableObject {
             .filter { $0.count > 1 }
         let duplicateBindingIDs = Set(duplicateShortcutGroups.flatMap { $0.map(\.id) })
         let registerableBindingCount = enabledShortcutBindings.filter {
-            !duplicateBindingIDs.contains($0.id) &&
+            !hasUnavailableShortcut($0) &&
+                !duplicateBindingIDs.contains($0.id) &&
                 requiredPermissionsAreGranted(for: $0.target)
         }.count
 
@@ -481,6 +485,14 @@ final class AppModel: ObservableObject {
         )
         refreshAccessibilityPermissionStatus()
         settingsWindowRoute = .feature(kind)
+    }
+
+    func showHotkeyModifierSettings() {
+        performanceDiagnosticsRecorder.recordEvent(
+            category: .uiTransition,
+            name: "settingsFeatureOpened.hotkeyModifiers"
+        )
+        settingsWindowRoute = .hotkeyModifiers
     }
 
     func showSettingsWindowHelp() {
@@ -834,19 +846,37 @@ final class AppModel: ObservableObject {
             return
         }
 
+        if let shortcut, (shortcut.modifiers != hotkeyModifiers ||
+            !QuickSwitchShortcutPalette.isConfigurable(keyCode: shortcut.keyCode, modifiers: hotkeyModifiers)) {
+            setStatusMessage(localized(.hotkeyUnavailable))
+            return
+        }
+
+        let previousConfiguration = configuration
         configuration.bindings[index].shortcut = shortcut
-        persistConfiguration()
+        persistConfiguration(revertingTo: previousConfiguration)
     }
 
     /// 录制期间暂时注销全局热键，确保已有组合不会抢先消费用户输入。
     func setShortcutRecordingActive(_ isActive: Bool) {
-        guard isShortcutRecordingActive != isActive else {
-            return
-        }
+        setRecording(.binding, active: isActive)
+    }
 
-        isShortcutRecordingActive = isActive
-        if isActive {
+    func setHotkeyModifierRecordingActive(_ isActive: Bool) {
+        setRecording(.modifiers, active: isActive)
+    }
+
+    private func setRecording(_ source: RecordingSource, active: Bool) {
+        let wasRecording = isShortcutRecordingActive
+        if active {
+            recordingSources.insert(source)
+        } else {
+            recordingSources.remove(source)
+        }
+        guard wasRecording != isShortcutRecordingActive else { return }
+        if isShortcutRecordingActive {
             hotKeyManager.unregisterAll()
+            registrationResults.removeAll()
         } else {
             refreshHotKeyRegistration(showsFailureBanner: false)
         }
@@ -1546,19 +1576,17 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func setAdvancedHotkeysEnabled(_ isEnabled: Bool) {
-        guard configuration.advancedHotkeysEnabled != isEnabled else {
-            return
-        }
+    func showUnavailableShortcutMessage() {
+        setStatusMessage(localized(.hotkeyUnavailable))
+    }
 
+    func setHotkeyModifiers(_ modifiers: AppShortcutModifiers) {
+        guard modifiers.isValidHotkeySelection, modifiers != hotkeyModifiers else { return }
         let previousConfiguration = configuration
-        configuration.advancedHotkeysEnabled = isEnabled
-        persistConfigurationWithoutRuntimeRefresh(
-            revertingTo: previousConfiguration,
-            successMessage: localized(
-                isEnabled ? .advancedHotkeysEnabled : .advancedHotkeysDisabled
-            )
-        )
+        configuration.setHotkeyModifiers(modifiers)
+        if persistConfiguration(revertingTo: previousConfiguration) {
+            virtualKeyboardSettingsDidChange?()
+        }
     }
 
     func setActivityMonitorHotKeyEnabled(_ isEnabled: Bool) {
@@ -1640,13 +1668,16 @@ final class AppModel: ObservableObject {
     }
 
     func isBindingRegistered(_ bindingID: UUID) -> Bool {
-        hotKeyRegistrationRequests().contains {
-            if case .binding(let requestBindingID) = $0.action {
-                return requestBindingID == bindingID
-            }
+        registrationResults[.binding(bindingID)] == true
+    }
 
-            return false
-        }
+    func registrationFailed(for bindingID: UUID) -> Bool {
+        registrationResults[.binding(bindingID)] == false
+    }
+
+    func hasUnavailableShortcut(_ binding: HotkeyBinding) -> Bool {
+        guard binding.source == .user, let shortcut = binding.shortcut else { return false }
+        return !QuickSwitchShortcutPalette.isConfigurable(keyCode: shortcut.keyCode, modifiers: shortcut.modifiers)
     }
 
     func isBindingDuplicateShortcut(_ bindingID: UUID) -> Bool {
@@ -2107,6 +2138,11 @@ final class AppModel: ObservableObject {
                 shortcut: shortcut,
                 frontmostProcessIdentifier: frontmostProcessIdentifier)
         }
+        let failedActions = Set(failures)
+        let results = Dictionary(uniqueKeysWithValues: requests.map { ($0.action, !failedActions.contains($0.action)) })
+        if registrationResults != results {
+            registrationResults = results
+        }
         let refreshMetadata = intervalToken == nil
             ? [:]
             : configurationDiagnosticsMetadata(
@@ -2375,6 +2411,7 @@ final class AppModel: ObservableObject {
 
         switch action {
         case .binding(let bindingID):
+            guard isBindingRegistered(bindingID), binding(for: bindingID)?.shortcut == shortcut else { return }
             handleHotKeyTrigger(
                 for: bindingID,
                 shortcut: shortcut,
@@ -2496,6 +2533,7 @@ final class AppModel: ObservableObject {
         configuration.bindings.filter { binding in
             !invalidBindingIDs.contains(binding.id) &&
             !duplicateShortcutBindingIDs.contains(binding.id) &&
+            !hasUnavailableShortcut(binding) &&
             binding.isEnabled &&
             binding.shortcut != nil &&
             requiredPermissionsAreGranted(for: binding.target) &&

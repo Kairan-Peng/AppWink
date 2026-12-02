@@ -53,7 +53,6 @@ final class HelpContentTests: XCTestCase {
                 HelpFeatureNote(titleKey: .hiddenBar, bodyKey: HiddenBarAvailability.usesNative ? .hiddenBarNativeSummary : .toolboxHiddenBarSummary),
                 HelpFeatureNote(titleKey: .networkMonitor, bodyKey: .toolboxNetworkMonitorSummary),
                 HelpFeatureNote(titleKey: .hotKeyIconFlash, bodyKey: .toolboxHotKeyIconFlashSummary),
-                HelpFeatureNote(titleKey: .advancedHotkeys, bodyKey: .toolboxAdvancedHotkeysSummary),
             ]
         )
     }

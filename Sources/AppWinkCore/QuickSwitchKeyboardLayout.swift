@@ -1,135 +1,80 @@
 import Foundation
 
-/// 为长按 `Option` 的覆盖层提供一套稳定的主键区布局数据。
+/// The physical ANSI key positions shown by the left and right Option gestures.
 public enum QuickSwitchKeyboardLayout {
-    /// 单个虚拟键帽的展示元数据。
+    public enum Side: CaseIterable, Sendable {
+        case left
+        case right
+    }
+
     public struct Key: Identifiable, Equatable, Sendable {
-        public enum Role: String, Sendable {
-            case shortcut
+        public enum Role: Equatable, Sendable {
+            case main(UInt16)
+            case modifier(AppShortcutModifiers)
             case reference
         }
 
-        public let id: String
         public let label: String
         public let widthUnits: Double
         public let role: Role
-        public let keyCode: UInt16?
+        public var id: String { label }
 
-        public init(
-            id: String,
-            label: String,
-            widthUnits: Double = 1,
-            role: Role,
-            keyCode: UInt16? = nil
-        ) {
-            self.id = id
-            self.label = label
-            self.widthUnits = widthUnits
-            self.role = role
-            self.keyCode = keyCode
-        }
-
-        public var isShortcutKey: Bool {
-            role == .shortcut
+        public func isConfigurable(with modifiers: AppShortcutModifiers) -> Bool {
+            guard case let .main(code) = role else { return false }
+            return QuickSwitchShortcutPalette.isConfigurable(keyCode: code, modifiers: modifiers)
         }
     }
 
-    /// 核心可绑定键只保留到 `5 / T / G / B` 为止，右侧补少量模糊参考键来弱化裁切边缘。
-    public static let rows: [[Key]] = [
-        [
-            reference("escape", "esc", widthUnits: 1.25),
-            reference("f1", "F1"),
-            reference("f2", "F2"),
-            reference("f3", "F3"),
-            reference("f4", "F4"),
-            reference("f5", "F5"),
-            reference("f6", "F6"),
-            reference("f7", "F7"),
-            reference("f8", "F8"),
-        ],
-        [
-            reference("backtick", "`"),
-            shortcut(18),
-            shortcut(19),
-            shortcut(20),
-            shortcut(21),
-            shortcut(23),
-            reference("digit-6", "6"),
-            reference("digit-7", "7"),
-            reference("digit-8", "8"),
-            reference("digit-9", "9"),
-            reference("digit-0", "0"),
-            reference("minus", "-"),
-            reference("equal", "="),
-        ],
-        [
-            reference("tab", "tab", widthUnits: 1.5),
-            shortcut(12),
-            shortcut(13),
-            shortcut(14),
-            shortcut(15),
-            shortcut(17),
-            reference("letter-y", "Y"),
-            reference("letter-u", "U"),
-            reference("letter-i", "I"),
-        ],
-        [
-            reference("caps-lock", "caps lock", widthUnits: 1.75),
-            shortcut(0),
-            shortcut(1),
-            shortcut(2),
-            shortcut(3),
-            shortcut(5),
-            reference("letter-h", "H"),
-            reference("letter-j", "J"),
-            reference("letter-k", "K"),
-        ],
-        [
-            reference("left-shift", "⇧ shift", widthUnits: 2.25),
-            shortcut(6),
-            shortcut(7),
-            shortcut(8),
-            shortcut(9),
-            shortcut(11),
-            reference("letter-n", "N"),
-            reference("letter-m", "M"),
-            reference("comma", ","),
-        ],
-        [
-            reference("fn", "fn", widthUnits: 1),
-            reference("control", "⌃ control", widthUnits: 1),
-            reference("option", "⌥ option", widthUnits: 1),
-            reference("command", "⌘ command", widthUnits: 1.263),
-            reference("space", "space", widthUnits: 6),
-        ],
+    public static func rows(for side: Side) -> [[Key]] {
+        switch side {
+        case .left: leftRows
+        case .right: rightRows
+        }
+    }
+
+    /// The next few physical keys continue into the fade as unbound reference caps.
+    public static func rowsWithEdgeReferences(for side: Side) -> [[Key]] {
+        zip(leftRows, rightRows).map { left, right in
+            // Both halves end at the same space bar.
+            if left.last?.label == "space" { return side == .left ? left : right }
+            switch side {
+            case .left:
+                return left + right.prefix(3).map { reference($0.label, $0.widthUnits) }
+            case .right:
+                return left.suffix(3).map { reference($0.label, $0.widthUnits) } + right
+            }
+        }
+    }
+
+    private static let leftRows: [[Key]] = [
+        [reference("esc", 1.25)] + (1...5).map { reference("F\($0)") },
+        [50, 18, 19, 20, 21, 23].map(mainKey),  // ` 1 2 3 4 5
+        [reference("tab", 1.5)] + [12, 13, 14, 15, 17].map(mainKey),
+        [reference("caps lock", 1.75)] + [0, 1, 2, 3, 5].map(mainKey),
+        [modifier(.shift, 2.25)] + [6, 7, 8, 9, 11].map(mainKey),
+        [reference("fn"), modifier(.control), modifier(.option),
+         modifier(.command, 1.25), reference("space", 3)],
     ]
 
-    private static var shortcutKeys: [Key] {
-        rows.flatMap { $0 }.filter(\.isShortcutKey)
+    private static let rightRows: [[Key]] = [
+        (6...12).map { reference("F\($0)") },
+        [22, 26, 28, 25, 29, 27, 24].map(mainKey) + [reference("delete", 1.5)],
+        [16, 32, 34, 31, 35, 33, 30, 42].map(mainKey),
+        [4, 38, 40, 37, 41, 39].map(mainKey) + [reference("return", 2.25)],
+        [45, 46, 43, 47, 44].map(mainKey) + [modifier(.shift, 2.75)],
+        [reference("space", 3), modifier(.command, 1.25),
+         modifier(.option), modifier(.control)],
+    ]
+
+    private static func mainKey(_ code: UInt16) -> Key {
+        Key(label: AppShortcut.displayName(for: code), widthUnits: 1, role: .main(code))
     }
 
-    /// 只有默认的 `⌥ + 字母/数字` 才会映射到虚拟键盘的可高亮键帽上。
-    public static func key(for shortcut: AppShortcut?) -> Key? {
-        guard let shortcut, shortcut.modifiers == QuickSwitchShortcutPalette.defaultModifiers else {
-            return nil
-        }
-
-        return shortcutKeys.first { $0.keyCode == shortcut.keyCode }
+    private static func modifier(_ value: AppShortcutModifiers, _ width: Double = 1) -> Key {
+        Key(label: value.displayString, widthUnits: width, role: .modifier(value))
     }
 
-    private static func shortcut(_ keyCode: UInt16) -> Key {
-        Key(
-            id: "shortcut-\(keyCode)",
-            label: AppShortcut.displayName(for: keyCode),
-            role: .shortcut,
-            keyCode: keyCode)
-    }
-
-    private static func reference(_ id: String, _ label: String, widthUnits: Double = 1) -> Key {
-        Key(
-            id: id,
-            label: label,
-            widthUnits: widthUnits,
-            role: .reference)
+    private static func reference(_ label: String, _ width: Double = 1) -> Key {
+        Key(label: label, widthUnits: width, role: .reference)
     }
 }

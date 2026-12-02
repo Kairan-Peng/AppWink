@@ -6,9 +6,9 @@ AppWink is a free, open-source macOS utility that helps people coming from Windo
 
 It offers shortcuts for apps, folders, and files, along with practical tools for displaying keystrokes, adjusting mouse scrolling, working with Finder, managing menu bar icons, and monitoring network speed. The current source requires no purchase, trial, activation, or sign-in.
 
-> Latest release: [0.1.48](https://github.com/Kairan-Peng/AppWink/releases/tag/v0.1.48). [Download universal DMG](https://github.com/Kairan-Peng/AppWink/releases/download/v0.1.48/AppWink-v0.1.48-build49-mac.dmg) · [SHA-256](https://github.com/Kairan-Peng/AppWink/releases/download/v0.1.48/AppWink-v0.1.48-build49-mac.dmg.sha256)
+> Latest release: [0.1.49](https://github.com/Kairan-Peng/AppWink/releases/tag/v0.1.49). [Download universal DMG](https://github.com/Kairan-Peng/AppWink/releases/download/v0.1.49/AppWink-v0.1.49-build50-mac.dmg) · [SHA-256](https://github.com/Kairan-Peng/AppWink/releases/download/v0.1.49/AppWink-v0.1.49-build50-mac.dmg.sha256)
 
-## Screenshots
+## Screenshots (0.1.47)
 
 ### Hotkey configuration
 
@@ -18,17 +18,18 @@ Keep your favorite apps, folders, and files together, and give each a shortcut t
 
 ### Virtual keyboard
 
-Hold `⌥ Option` to see your app bindings right on the keyboard. Find an app at a glance, then press its key to switch.
+Hold left or right `⌥` to see that half of the keyboard. Icons identify bound targets, and colored outlines mark your hotkey modifiers.
 
 ![AppWink virtual keyboard showing bound app icons on their corresponding keys](docs/images/virtual-keyboard.jpg)
 
 ## Features
 
-- Assign global shortcuts to individual apps, folders, and files, using the default `⌥ + letter/number` combinations or optional advanced combinations.
+- Record a shared modifier combination in Settings → Features → Hotkey Modifiers. The default is `⌥`. In Configure Hotkeys, assign a letter, number, or punctuation key to each app, folder, or file.
 - Press an app’s hotkey to bring it forward. When the app has focus and an open window, press again to request the same app-wide Hide action as the Dock.
 - Open folders and files with the system default or an app you choose, with access saved through local bookmarks.
-- Hold Option to show a virtual keyboard; optionally display pressed keys and hotkey icon hints.
-- Windows-style mouse scrolling, Finder Cut, menu bar icon hiding, and network speed display.
+- Turn on the virtual keyboard, keystroke display, and hotkey icon hints independently.
+- Click the menu bar network speed to see up to five of the busiest apps by combined upload and download rate, with both rates shown for each app.
+- Windows-style mouse scrolling, Finder Cut, and menu bar icon hiding.
 - Chinese and English, system/light/dark appearance, launch at login, and Sparkle automatic updates.
 
 AppWink has a focused hotkey configuration window and a separate Settings window.
@@ -44,7 +45,7 @@ On macOS 27, run AppWink from Applications and grant Accessibility access. Expan
 
 Some features need macOS Accessibility permission. Opening folders and files does not require Accessibility or Finder Automation; macOS may ask separately for file access when you open protected locations. Follow the app's prompts to grant permissions in System Settings.
 
-Existing users' shortcuts, opening preferences, ordering, language, appearance, and feature switches remain stored locally. Old commercial license caches no longer affect features, and reactivation is not required. Keep a backup of your local configuration before upgrading, and check Accessibility and Login Items afterward.
+When upgrading from 0.1.48 or earlier, existing bindings keep their main keys and use `⌥` as the shared modifier. If two former advanced shortcuts now conflict, choose another main key in Configure Hotkeys. Opening preferences, ordering, language, appearance, and feature switches remain stored locally. Old commercial license caches no longer affect features, and reactivation is not required. Keep a backup of your local configuration before upgrading, and check Accessibility and Login Items afterward.
 
 ## Building from source
 

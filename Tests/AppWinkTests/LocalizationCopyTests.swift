@@ -73,26 +73,14 @@ final class LocalizationCopyTests: XCTestCase {
         XCTAssertEqual(LocalizationManager.shared.string(for: .hotKeyIconFlashEnabled), "已开启热键提示。")
     }
 
-    func testAdvancedHotkeysCopyIsConciseAndExact() {
-        LocalizationManager.shared.setLanguage(.english)
-        XCTAssertEqual(
-            LocalizationManager.shared.string(for: .toolboxAdvancedHotkeysSummary),
-            "Records the modifiers you press; bare keys continue to use Option."
-        )
-        XCTAssertEqual(
-            LocalizationManager.shared.string(for: .settingsFeatureAdvancedHotkeysCombinations),
-            "One or more of ⌘, ⌥, ⌃, ⇧ + A–Z, 0–9, or ` - = [ ] ; ' , . / \\"
-        )
-
-        LocalizationManager.shared.setLanguage(.chinese)
-        XCTAssertEqual(
-            LocalizationManager.shared.string(for: .toolboxAdvancedHotkeysSummary),
-            "按实际输入记录修饰键；未输入修饰键时仍自动使用 Option。"
-        )
-        XCTAssertEqual(
-            LocalizationManager.shared.string(for: .settingsFeatureAdvancedHotkeysCombinations),
-            "一个或多个 ⌘、⌥、⌃、⇧ + A–Z、0–9 或 ` - = [ ] ; ' , . / \\"
-        )
+    func testHotkeyModifierSettingExplainsMinimumSelectionInBothLanguages() {
+        for language in [AppLanguage.english, .chinese] {
+            LocalizationManager.shared.setLanguage(language)
+            let rules = LocalizationManager.shared.string(for: .hotkeyModifierRule)
+            for modifier in ["⌥", "⌘", "⌃"] {
+                XCTAssertTrue(rules.contains(modifier))
+            }
+        }
     }
 
     func testTopActionLabelsUseShortCopy() {
@@ -245,7 +233,7 @@ final class LocalizationCopyTests: XCTestCase {
                 "Bottom Center of the Active Display",
                 "当前显示器底部居中"
             ),
-            (.settingsFeatureHoldOption, "Hold ⌥", "长按 ⌥"),
+            (.settingsFeatureHoldOption, "Hold left or right ⌥", "长按左侧或右侧 ⌥"),
             (.settingsFeatureMenuBarArrow, "Menu Bar Arrow", "菜单栏箭头"),
             (
                 .settingsFeatureCommandDragAcrossMarker,
@@ -255,8 +243,8 @@ final class LocalizationCopyTests: XCTestCase {
             (.settingsFeatureThirtySeconds, "30 Seconds", "30 秒"),
             (
                 .toolboxNetworkMonitorSummary,
-                "Shows live upload and download speeds in the menu bar.",
-                "在菜单栏实时显示本机的上传和下载速度。"
+                "Click the menu bar speeds to see the five apps with the most network activity.",
+                "点按菜单栏网速，查看当前流量最高的五个应用。"
             ),
             (
                 .settingsFeatureMenuBarUploadAboveDownload,
