@@ -16,7 +16,7 @@ concurrency:
 jobs:
   build_and_test:
     name: Build, Test And Universal Package
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 45
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.2.app/Contents/Developer
@@ -34,6 +34,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          test "$(uname -m)" = arm64
           xcodebuild -version
           swift --version | tee "$RUNNER_TEMP/swift-version.txt"
           grep -Eq 'Swift version 6\.2([. ]|$)' "$RUNNER_TEMP/swift-version.txt"

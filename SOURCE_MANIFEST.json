@@ -1,13 +1,13 @@
 {
   "version": "0.1.49",
   "build": 50,
-  "source_tree_sha256": "219d8205101134a3ae02484cbd408fe09d4d8d18ef13caf6c9086bb388b29d05",
+  "source_tree_sha256": "d485946b6096e6628a50b6404a949044b20a7d21441d2c6347290d6d071c89aa",
   "scope": "reviewed current source without prior Git history or internal operational records",
   "files": [
     {
       "path": ".github/workflows/ci.yml",
-      "sha256": "ef94ce25e3603a80df52ace96a21f26433cd4a5575b3440f9beba9353ed974f9",
-      "size": 1789,
+      "sha256": "e4b4a587d4128684ca1bb2b98ad14e8d344be3a4b757eb10b5d994a3d130c714",
+      "size": 1820,
       "executable": false
     },
     {
@@ -930,8 +930,8 @@
     },
     {
       "path": "Tests/AppWinkTests/AppModelTests.swift",
-      "sha256": "5889de314c3fc584a1d87679a166b2967c7bae970195a9a83ebe48a8be220db6",
-      "size": 173415,
+      "sha256": "a90ed95f46c0a768b2f9b79f89a05a2137cba49a37b354dd69b05a9683a425c1",
+      "size": 174160,
       "executable": false
     },
     {
@@ -1212,8 +1212,8 @@
     },
     {
       "path": "docs/PUBLIC_GUIDE.md",
-      "sha256": "604d48240824a5f466be3e7b5125bdf42d37e23103b662fee0528e389ff0906f",
-      "size": 8362,
+      "sha256": "7691608c16f1831e1165282309fef373c867eb6772063078a015d9541f06f11b",
+      "size": 8453,
       "executable": false
     },
     {

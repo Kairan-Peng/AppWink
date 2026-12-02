@@ -195,7 +195,8 @@ final class AppModelTests: XCTestCase {
 
     func testHotkeyModifierRecorderAccumulatesBothSidesAndSkipsKeysHeldAtStart() throws {
         let model = makeModel()
-        let window = ModifierRecordingTestWindow()
+        let window = ModifierRecordingTestWindow.makeForRecording()
+        defer { window.simulatesKeyWindow = false }
         let recorder = HotkeyModifierRecorder(keyIsDown: { $0 == UInt16(kVK_Option) })
         recorder.start(model: model, window: window)
         defer { recorder.cancel() }
@@ -233,7 +234,8 @@ final class AppModelTests: XCTestCase {
 
     func testHotkeyModifierRecorderRestrictsWindowShortcutsAndRestoresSelectionOnEscape() throws {
         let model = makeModel()
-        let window = ModifierRecordingTestWindow()
+        let window = ModifierRecordingTestWindow.makeForRecording()
+        defer { window.simulatesKeyWindow = false }
         let recorder = HotkeyModifierRecorder(keyIsDown: { _ in false })
         recorder.start(model: model, window: window)
         defer { recorder.cancel() }
@@ -252,7 +254,8 @@ final class AppModelTests: XCTestCase {
 
     func testHotkeyModifierRecorderCancelsOnWindowLossWithoutReleasingOtherRecorder() throws {
         let model = makeModel()
-        let window = ModifierRecordingTestWindow()
+        let window = ModifierRecordingTestWindow.makeForRecording()
+        defer { window.simulatesKeyWindow = false }
         let recorder = HotkeyModifierRecorder(keyIsDown: { _ in false })
         for notification in [NSWindow.didResignKeyNotification, NSWindow.willCloseNotification] {
             model.setShortcutRecordingActive(true)
@@ -268,9 +271,10 @@ final class AppModelTests: XCTestCase {
     }
 
     private func recordingEvent(_ key: Int, flags: NSEvent.ModifierFlags, type: NSEvent.EventType = .flagsChanged) throws -> NSEvent {
-        try XCTUnwrap(NSEvent.keyEvent(with: type, location: .zero, modifierFlags: flags,
-            timestamp: 0, windowNumber: 0, context: nil, characters: "", charactersIgnoringModifiers: "",
-            isARepeat: false, keyCode: UInt16(key)))
+        let event = try XCTUnwrap(CGEvent(keyboardEventSource: nil, virtualKey: UInt16(key), keyDown: type != .keyUp))
+        if type == .flagsChanged { event.type = .flagsChanged }
+        event.flags = CGEventFlags(rawValue: UInt64(flags.rawValue))
+        return try XCTUnwrap(NSEvent(cgEvent: event))
     }
 
     func testHotkeyModifierDetailKeepsSelectionWhenReturningAndReopening() {
@@ -4223,7 +4227,19 @@ final class AppModelTests: XCTestCase {
 
 // Remains offscreen while exercising the recorder's key-window event path.
 private final class ModifierRecordingTestWindow: NSWindow {
-    override var isKeyWindow: Bool { true }
+    var simulatesKeyWindow = false
+    override var isKeyWindow: Bool { simulatesKeyWindow || super.isKeyWindow }
+
+    static func makeForRecording() -> ModifierRecordingTestWindow {
+        _ = NSApplication.shared
+        let window = ModifierRecordingTestWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 160, height: 100),
+            styleMask: [.titled], backing: .buffered, defer: true
+        )
+        window.isReleasedWhenClosed = false
+        window.simulatesKeyWindow = true
+        return window
+    }
 }
 
 @MainActor

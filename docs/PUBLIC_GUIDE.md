@@ -31,6 +31,7 @@ python3 Tests/ReleaseToolingTests/test_release_ref.py
 SIGNING_MODE=adhoc ./Scripts/package_app.sh release
 ```
 
+CI runs builds and tests on Apple Silicon and checks both slices of the universal package.
 Packaging without an architecture list builds for the host. Formal release
 scripts build universal arm64/x86_64. The package uses actual SwiftPM scratch
 outputs; do not copy a guessed old binary into a new app bundle.
