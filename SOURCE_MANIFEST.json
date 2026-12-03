@@ -1,13 +1,13 @@
 {
   "version": "0.1.49",
   "build": 50,
-  "source_tree_sha256": "d485946b6096e6628a50b6404a949044b20a7d21441d2c6347290d6d071c89aa",
+  "source_tree_sha256": "887059382fd313ca922ec1a07609736d736b1688793f90313b0d26c25ac18730",
   "scope": "reviewed current source without prior Git history or internal operational records",
   "files": [
     {
       "path": ".github/workflows/ci.yml",
-      "sha256": "e4b4a587d4128684ca1bb2b98ad14e8d344be3a4b757eb10b5d994a3d130c714",
-      "size": 1820,
+      "sha256": "d1aa4224e0cf509bd7cffea13867091672af15cae7f1af62b1d694352f66cf22",
+      "size": 3398,
       "executable": false
     },
     {

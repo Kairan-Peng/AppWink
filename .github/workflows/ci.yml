@@ -46,6 +46,37 @@ jobs:
           swift build
           swift test
 
+      - name: Show stack frames for a crashed test process
+        if: failure()
+        shell: bash
+        run: |
+          python3 - <<'PYTHON'
+          import json
+          import time
+          from pathlib import Path
+          reports = [Path.home() / "Library/Logs/DiagnosticReports", Path("/Library/Logs/DiagnosticReports")]
+          for attempt in range(8):
+              paths = [p for root in reports for p in root.glob("*.ips")
+                       if any(name in p.name.lower() for name in ("xctest", "appwink", "swift-testing"))]
+              if paths:
+                  break
+              time.sleep(2)
+          for path in sorted(paths, key=lambda p: p.stat().st_mtime)[-3:]:
+              decoder = json.JSONDecoder()
+              text = path.read_text()
+              header, offset = decoder.raw_decode(text)
+              report = decoder.raw_decode(text[offset:].lstrip())[0] if text[offset:].strip() else header
+              print(path.name, report.get("exception"), report.get("termination"), flush=True)
+              print(report.get("asi", {}))
+              images = report.get("usedImages", [])
+              for thread in report.get("threads", []):
+                  if thread.get("triggered"):
+                      for frame in thread.get("frames", [])[:45]:
+                          index = frame.get("imageIndex", -1)
+                          image = images[index].get("name", "") if 0 <= index < len(images) else ""
+                          print(image, frame.get("symbol", ""), frame.get("symbolLocation", ""))
+          PYTHON
+
       - name: Validate universal local packaging
         shell: bash
         env:
