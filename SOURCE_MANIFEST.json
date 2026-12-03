@@ -1,13 +1,13 @@
 {
   "version": "0.1.49",
   "build": 50,
-  "source_tree_sha256": "a3bbec91cc848cc9c724faa7ccffcd8cf450f82c2091178cb82aae6baa8030de",
+  "source_tree_sha256": "70f284ad983412a3a594014eb74c21ad4dd0e5ea0cf638d6dca7f77b79235665",
   "scope": "reviewed current source without prior Git history or internal operational records",
   "files": [
     {
       "path": ".github/workflows/ci.yml",
-      "sha256": "f8f130dfea141e3e91cbb853c739152e275a2182c1d9507c78c7cc5cc616b669",
-      "size": 2424,
+      "sha256": "e4b4a587d4128684ca1bb2b98ad14e8d344be3a4b757eb10b5d994a3d130c714",
+      "size": 1820,
       "executable": false
     },
     {
@@ -276,8 +276,8 @@
     },
     {
       "path": "Sources/AppWink/AppModel.swift",
-      "sha256": "756a78a863f176ec0fb88c516846ea8b76f30fac9e01bc5f8ab8432e620fb80e",
-      "size": 94122,
+      "sha256": "ea270efec85f2843819ada4a7fc0834439572e4da10c59e644a5ce54bc8e2891",
+      "size": 94166,
       "executable": false
     },
     {
@@ -450,8 +450,8 @@
     },
     {
       "path": "Sources/AppWink/HotkeyModifierRecorder.swift",
-      "sha256": "5fab4bbcbb9e0fad2632e2c7afd02f3bcbc0b5ef8468a407188b5ae733d5de51",
-      "size": 5191,
+      "sha256": "b4623a96bee685800f2998bf83405b6c3598c991f84059d53743a93d978e6f21",
+      "size": 5659,
       "executable": false
     },
     {
@@ -498,8 +498,8 @@
     },
     {
       "path": "Sources/AppWink/NetworkApplicationTraffic.swift",
-      "sha256": "c56f4c8fcac9b02e746adbad7fc368b2f31db44cc463337f8890709602e78888",
-      "size": 7862,
+      "sha256": "46d8a4de7556508b56ee942c66538d36590a102b8a18317b8e1e8242bc3ff197",
+      "size": 8034,
       "executable": false
     },
     {
@@ -510,8 +510,8 @@
     },
     {
       "path": "Sources/AppWink/NetworkStatusItemController.swift",
-      "sha256": "3b62da7d26610539857ec3f0fda23ec3103d2217bae3aff4ecdc4d151a767bc9",
-      "size": 15950,
+      "sha256": "79f99fb499f65f3fe98cb896d9dbdc2c8f96385d8f194e641993c751447e215d",
+      "size": 16476,
       "executable": false
     },
     {
@@ -930,8 +930,8 @@
     },
     {
       "path": "Tests/AppWinkTests/AppModelTests.swift",
-      "sha256": "6cc5a69a98ac77e804bb2e95140881125f3f4971fdca0b5de442c446055314b5",
-      "size": 175192,
+      "sha256": "699d5bdef137b16f43ddf09596a117d6dc49116ffb15f7bcb9c9f28f7005dbc7",
+      "size": 176262,
       "executable": false
     },
     {

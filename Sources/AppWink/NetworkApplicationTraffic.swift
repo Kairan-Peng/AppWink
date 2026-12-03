@@ -169,9 +169,8 @@ final class NetworkApplicationTrafficMonitor: ObservableObject {
     }
 
     func stop() {
-        reading?.cancel()
+        Self.cancel(reading, process: process)
         reading = nil
-        if let process, process.isRunning { process.terminate() }
         process = nil
     }
 
@@ -181,5 +180,10 @@ final class NetworkApplicationTrafficMonitor: ObservableObject {
         self.state = state
     }
 
-    isolated deinit { stop() }
+    private nonisolated static func cancel(_ reading: Task<Void, Never>?, process: Process?) {
+        reading?.cancel()
+        if let process, process.isRunning { process.terminate() }
+    }
+
+    deinit { Self.cancel(reading, process: process) }
 }

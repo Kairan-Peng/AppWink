@@ -46,20 +46,6 @@ jobs:
           swift build
           swift test
 
-      - name: Replay the failed recorder under the native debugger
-        if: failure()
-        shell: bash
-        run: |
-          set -u
-          bin="$(swift build --show-bin-path)"
-          for bundle in "$bin"/*.xctest; do
-            echo "$bundle"
-            case "$bundle" in
-              *CoreTests.xctest) continue ;;
-            esac
-            xcrun lldb --batch -o run -o 'thread backtrace all' -k 'thread backtrace all' -- "$(xcrun -f xctest)" -XCTest AppWinkTests.AppModelTests/testHotkeyModifierRecorderAccumulatesBothSidesAndSkipsKeysHeldAtStart "$bundle" || true
-          done
-
       - name: Validate universal local packaging
         shell: bash
         env:

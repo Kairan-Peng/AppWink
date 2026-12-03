@@ -194,32 +194,24 @@ final class AppModelTests: XCTestCase {
     }
 
     func testHotkeyModifierRecorderAccumulatesBothSidesAndSkipsKeysHeldAtStart() throws {
-        FileHandle.standardError.write(Data("RECORD-DIAG: let model =\n".utf8))
         let model = makeModel()
-        FileHandle.standardError.write(Data("RECORD-DIAG: let window =\n".utf8))
         let window = ModifierRecordingTestWindow.makeForRecording()
         defer { window.simulatesKeyWindow = false }
-        FileHandle.standardError.write(Data("RECORD-DIAG: let recorder =\n".utf8))
         let recorder = HotkeyModifierRecorder(keyIsDown: { $0 == UInt16(kVK_Option) })
-        FileHandle.standardError.write(Data("RECORD-DIAG: recorder.start\n".utf8))
         recorder.start(model: model, window: window)
         defer { recorder.cancel() }
-        FileHandle.standardError.write(Data("RECORD-DIAG: let leftOpt\n".utf8))
         let leftOpt = NSEvent.ModifierFlags(rawValue: UInt(NX_DEVICELALTKEYMASK))
         let rightOpt = NSEvent.ModifierFlags(rawValue: UInt(NX_DEVICERALTKEYMASK))
 
         // Already-held Option, Fn, Caps Lock, and key releases are not input.
-        FileHandle.standardError.write(Data("RECORD-DIAG: _ = recorder.handleLocalEvent(try recordingEvent(kVK_Option, flags: [.option, leftOpt]))\n".utf8))
         _ = recorder.handleLocalEvent(try recordingEvent(kVK_Option, flags: [.option, leftOpt]))
         _ = recorder.handleLocalEvent(try recordingEvent(kVK_Function, flags: [.option, .function]))
         _ = recorder.handleLocalEvent(try recordingEvent(kVK_CapsLock, flags: [.option, .capsLock]))
         _ = recorder.handleLocalEvent(try recordingEvent(kVK_Option, flags: []))
         XCTAssertTrue(recorder.draft.isEmpty)
 
-        FileHandle.standardError.write(Data("RECORD-DIAG: _ = recorder.handleLocalEvent(try recordingEvent(kVK_RightShift\n".utf8))
         _ = recorder.handleLocalEvent(try recordingEvent(kVK_RightShift, flags: .shift))
         _ = recorder.handleLocalEvent(try recordingEvent(kVK_RightShift, flags: []))
-        FileHandle.standardError.write(Data("RECORD-DIAG: recorder.finish()\n".utf8))
         recorder.finish()
         XCTAssertTrue(recorder.isRecording)
         XCTAssertEqual(recorder.draft, .shift)
@@ -235,10 +227,8 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(recorder.draft, [.option, .command, .control, .shift])
 
         recorder.finish()
-        FileHandle.standardError.write(Data("RECORD-DIAG: XCTAssertFalse(recorder.isRecording)\n".utf8))
         XCTAssertFalse(recorder.isRecording)
         XCTAssertFalse(model.isShortcutRecordingActive)
-        FileHandle.standardError.write(Data("RECORD-DIAG: XCTAssertEqual(model.hotkeyModifiers, [.option, .command, .control, .shift])\n".utf8))
         XCTAssertEqual(model.hotkeyModifiers, [.option, .command, .control, .shift])
     }
 
@@ -278,6 +268,45 @@ final class AppModelTests: XCTestCase {
             model.setShortcutRecordingActive(false)
             XCTAssertFalse(model.isShortcutRecordingActive)
         }
+    }
+
+    func testHotkeyModifierRecorderRestoresRegistrationsWhenReleasedOffMainActor() async throws {
+        let manager = HotKeyManagerSpy()
+        let model = makeModel(hotKeyManager: manager)
+        let window = ModifierRecordingTestWindow.makeForRecording()
+        defer { window.simulatesKeyWindow = false }
+        var recorder: HotkeyModifierRecorder? = HotkeyModifierRecorder(keyIsDown: { _ in false })
+        recorder?.start(model: model, window: window)
+        _ = recorder?.handleLocalEvent(try recordingEvent(kVK_Control, flags: .control))
+        XCTAssertTrue(model.isShortcutRecordingActive)
+        let registrationCount = manager.updateCallCount
+
+        let owner = BackgroundRecorderOwner(try XCTUnwrap(recorder))
+        recorder = nil
+        await owner.releaseRecorder()
+
+        let deadline = ContinuousClock.now + .seconds(2)
+        while model.isShortcutRecordingActive && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        XCTAssertFalse(model.isShortcutRecordingActive)
+        XCTAssertEqual(manager.updateCallCount, registrationCount + 1)
+        XCTAssertEqual(model.hotkeyModifiers, .option)
+    }
+
+    func testHotkeyModifierRecorderEndingOlderSessionKeepsNewSessionActive() {
+        let model = makeModel()
+        let window = ModifierRecordingTestWindow.makeForRecording()
+        defer { window.simulatesKeyWindow = false }
+        let first = HotkeyModifierRecorder(keyIsDown: { _ in false })
+        let next = HotkeyModifierRecorder(keyIsDown: { _ in false })
+        first.start(model: model, window: window)
+        next.start(model: model, window: window)
+        first.cancel()
+        XCTAssertTrue(next.isRecording)
+        XCTAssertTrue(model.isShortcutRecordingActive)
+        next.cancel()
+        XCTAssertFalse(model.isShortcutRecordingActive)
     }
 
     private func recordingEvent(_ key: Int, flags: NSEvent.ModifierFlags, type: NSEvent.EventType = .flagsChanged) throws -> NSEvent {
@@ -4232,6 +4261,18 @@ final class AppModelTests: XCTestCase {
             defaults.removePersistentDomain(forName: suiteName)
         }
         return model
+    }
+}
+
+private actor BackgroundRecorderOwner {
+    private var recorder: HotkeyModifierRecorder?
+
+    init(_ recorder: HotkeyModifierRecorder) {
+        self.recorder = recorder
+    }
+
+    func releaseRecorder() {
+        recorder = nil
     }
 }
 

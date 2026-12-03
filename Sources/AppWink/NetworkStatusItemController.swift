@@ -207,12 +207,30 @@ protocol NetworkStatusItemDisplaying: AnyObject {
     func remove()
 }
 
+// Avoid back-deployed isolated destructors on macOS 14/15. Release UI resources
+// synchronously on the main thread, or hand the cleanup to it without retaining the owner.
+private final class NetworkMonitoringCleanup: Sendable {
+    private let action: @MainActor @Sendable () -> Void
+
+    init(_ action: @escaping @MainActor @Sendable () -> Void) {
+        self.action = action
+    }
+
+    deinit {
+        let action = action
+        if Thread.isMainThread {
+            MainActor.assumeIsolated { action() }
+        } else {
+            Task { @MainActor in action() }
+        }
+    }
+}
+
 @MainActor
 final class AppKitNetworkStatusItemDisplay: NSObject, NetworkStatusItemDisplaying, NSPopoverDelegate {
     private let activity = NetworkApplicationTrafficMonitor()
     private var popover: NSPopover?
-    private var localMonitor: Any?
-    private var globalMonitor: Any?
+    private var dismissalCleanup: NetworkMonitoringCleanup?
     private(set) var statusItem: NSStatusItem?
 
     func install() {
@@ -260,17 +278,16 @@ final class AppKitNetworkStatusItemDisplay: NSObject, NetworkStatusItemDisplayin
         activity.start()
         popover.show(relativeTo: sender.bounds, of: sender, preferredEdge: .minY)
         if popover.isShown {
-            startMonitoringDismissal()
+            startMonitoringDismissal(for: popover)
         } else {
             self.popover = nil
             activity.stop()
         }
     }
 
-    private func startMonitoringDismissal() {
-        stopMonitoringDismissal()
+    private func startMonitoringDismissal(for displayedPopover: NSPopover) {
         let buttons: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
-        localMonitor = NSEvent.addLocalMonitorForEvents(matching: buttons.union(.keyDown)) { [weak self] event in
+        let localMonitor = NSEvent.addLocalMonitorForEvents(matching: buttons.union(.keyDown)) { [weak self] event in
             guard let self else { return event }
             if event.type == .keyDown {
                 if event.keyCode == 53, popover?.isShown == true {
@@ -282,12 +299,22 @@ final class AppKitNetworkStatusItemDisplay: NSObject, NetworkStatusItemDisplayin
             }
             return event
         }
-        globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: buttons) { [weak self] event in
+        let globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: buttons) { [weak self] event in
             MainActor.assumeIsolated { self?.dismissIfOutside(event, localWindow: nil) }
         }
-        NSWorkspace.shared.notificationCenter.addObserver(
-            self, selector: #selector(activeSpaceChanged(_:)), name: NSWorkspace.activeSpaceDidChangeNotification, object: nil
-        )
+        let center = NSWorkspace.shared.notificationCenter
+        let spaceObserver = center.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main
+        ) { [weak displayedPopover] _ in
+            MainActor.assumeIsolated { displayedPopover?.performClose(nil) }
+        }
+        dismissalCleanup = NetworkMonitoringCleanup { [activity] in
+            if let localMonitor { NSEvent.removeMonitor(localMonitor) }
+            if let globalMonitor { NSEvent.removeMonitor(globalMonitor) }
+            center.removeObserver(spaceObserver)
+            activity.stop()
+            if displayedPopover.isShown { displayedPopover.close() }
+        }
     }
 
     private func dismissIfOutside(_ event: NSEvent, localWindow: NSWindow?) {
@@ -324,36 +351,21 @@ final class AppKitNetworkStatusItemDisplay: NSObject, NetworkStatusItemDisplayin
         return true
     }
 
-    @objc private func activeSpaceChanged(_ notification: Notification) { popover?.performClose(nil) }
-
-    private func stopMonitoringDismissal() {
-        if let localMonitor { NSEvent.removeMonitor(localMonitor) }
-        if let globalMonitor { NSEvent.removeMonitor(globalMonitor) }
-        localMonitor = nil
-        globalMonitor = nil
-        NSWorkspace.shared.notificationCenter.removeObserver(self, name: NSWorkspace.activeSpaceDidChangeNotification, object: nil)
-    }
-
     func popoverDidClose(_ notification: Notification) {
         guard (notification.object as? NSPopover) === popover else { return }
-        stopMonitoringDismissal()
-        activity.stop()
         popover = nil
+        dismissalCleanup = nil
     }
 
     func remove() {
-        stopMonitoringDismissal()
         popover?.close()
         popover = nil
-        activity.stop()
+        dismissalCleanup = nil
         guard let statusItem else { return }
         NSStatusBar.system.removeStatusItem(statusItem)
         self.statusItem = nil
     }
 
-    isolated deinit {
-        stopMonitoringDismissal()
-    }
 }
 
 @MainActor
@@ -404,7 +416,7 @@ final class NetworkStatusItemController {
     private let timerScheduler: any NetworkStatusTimerScheduling
     private let accessibilityText: (String, String) -> String
     private var calculator = NetworkThroughputCalculator()
-    private var timer: (any NetworkStatusTimerToken)?
+    private var monitoringCleanup: NetworkMonitoringCleanup?
     private var isEnabled = false
     private var timerGeneration = 0
 
@@ -428,11 +440,15 @@ final class NetworkStatusItemController {
             display.install()
             sample()
             let generation = timerGeneration
-            timer = timerScheduler.schedule(
+            let timer = timerScheduler.schedule(
                 every: NetworkStatusItemMetrics.refreshInterval
             ) { [weak self] in
                 guard self?.timerGeneration == generation else { return }
                 self?.sample()
+            }
+            monitoringCleanup = NetworkMonitoringCleanup { [display] in
+                timer.invalidate()
+                display.remove()
             }
         } else {
             stop()
@@ -443,11 +459,6 @@ final class NetworkStatusItemController {
         guard isEnabled else { return }
         timerGeneration += 1
         isEnabled = false
-        stop()
-    }
-
-    isolated deinit {
-        guard isEnabled || timer != nil else { return }
         stop()
     }
 
@@ -470,9 +481,7 @@ final class NetworkStatusItemController {
     }
 
     private func stop() {
-        timer?.invalidate()
-        timer = nil
+        monitoringCleanup = nil
         calculator.reset()
-        display.remove()
     }
 }

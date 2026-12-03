@@ -96,7 +96,7 @@ final class AppModel: ObservableObject {
     private var duplicateShortcutBindingIDs: Set<UUID> = []
     private var conflictingBindingIDsByBindingID: [UUID: Set<UUID>] = [:]
     private var pendingStatusDismissWorkItem: DispatchWorkItem?
-    private enum RecordingSource { case binding, modifiers }
+    private enum RecordingSource: Hashable { case binding, modifiers(UUID) }
     private var recordingSources: Set<RecordingSource> = []
     var isShortcutRecordingActive: Bool { !recordingSources.isEmpty }
 
@@ -862,8 +862,8 @@ final class AppModel: ObservableObject {
         setRecording(.binding, active: isActive)
     }
 
-    func setHotkeyModifierRecordingActive(_ isActive: Bool) {
-        setRecording(.modifiers, active: isActive)
+    func setHotkeyModifierRecordingActive(_ isActive: Bool, sessionID: UUID) {
+        setRecording(.modifiers(sessionID), active: isActive)
     }
 
     private func setRecording(_ source: RecordingSource, active: Bool) {

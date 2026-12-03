@@ -8,10 +8,27 @@ final class HotkeyModifierRecorder: ObservableObject {
     @Published private(set) var isRecording = false
     @Published private(set) var draft: AppShortcutModifiers = []
 
+    @MainActor
+    private final class Session {
+        let id = UUID()
+        let model: AppModel
+        let monitor: Any
+        var observers: [NSObjectProtocol] = []
+
+        init(model: AppModel, monitor: Any) {
+            self.model = model
+            self.monitor = monitor
+        }
+
+        func end() {
+            NSEvent.removeMonitor(monitor)
+            for observer in observers { NotificationCenter.default.removeObserver(observer) }
+            model.setHotkeyModifierRecordingActive(false, sessionID: id)
+        }
+    }
+
     private weak var window: NSWindow?
-    private var model: AppModel?
-    private var monitor: Any?
-    private var observers: [NSObjectProtocol] = []
+    private var session: Session?
     private var pressedKeys: Set<UInt16> = []
 
     // Device flags distinguish releasing one side while the other is still held.
@@ -34,12 +51,12 @@ final class HotkeyModifierRecorder: ObservableObject {
             guard let self else { return event }
             return self.handleLocalEvent(event)
         }) else { return }
-        self.monitor = monitor
-        self.model = model
+        let session = Session(model: model, monitor: monitor)
+        self.session = session
         self.window = window
         pressedKeys = Set(Self.keys.map { UInt16($0.code) }.filter(keyIsDown))
         draft = []
-        model.setHotkeyModifierRecordingActive(true)
+        model.setHotkeyModifierRecordingActive(true, sessionID: session.id)
         isRecording = true
         observeCancellation(NSWindow.didResignKeyNotification, from: window)
         observeCancellation(NSWindow.willCloseNotification, from: window)
@@ -48,31 +65,32 @@ final class HotkeyModifierRecorder: ObservableObject {
 
     func finish() {
         guard isRecording, draft.isValidHotkeySelection else { return }
-        model?.setHotkeyModifiers(draft)
+        session?.model.setHotkeyModifiers(draft)
         cancel()
     }
 
     func cancel() {
-        guard isRecording else { return }
+        guard let session else { return }
+        self.session = nil
         isRecording = false
-        if let monitor { NSEvent.removeMonitor(monitor) }
-        monitor = nil
-        for observer in observers { NotificationCenter.default.removeObserver(observer) }
-        observers.removeAll()
         pressedKeys.removeAll()
-        draft = model?.hotkeyModifiers ?? []
-        model?.setHotkeyModifierRecordingActive(false)
-        model = nil
+        draft = session.model.hotkeyModifiers
         window = nil
+        session.end()
     }
 
-    isolated deinit { cancel() }
+    deinit {
+        // The session owns the AppKit handles until the main actor releases them.
+        if let session {
+            Task { @MainActor in session.end() }
+        }
+    }
 
     private func observeCancellation(_ name: Notification.Name, from object: AnyObject?) {
         let observer = NotificationCenter.default.addObserver(forName: name, object: object, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.cancel() }
         }
-        observers.append(observer)
+        session?.observers.append(observer)
     }
 
     func handleLocalEvent(_ event: NSEvent) -> NSEvent? {
