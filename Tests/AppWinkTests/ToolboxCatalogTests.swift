@@ -11,15 +11,14 @@ final class ToolboxCatalogTests: XCTestCase {
             hiddenBarEnabled: true,
             networkStatusEnabled: true,
             hotKeyIconFlashEnabled: true,
-            advancedHotkeysEnabled: true,
             automaticUpdateChecksEnabled: true,
             accessibilityPermissionGranted: false,
             canCheckForUpdates: true
         ))
 
         XCTAssertEqual(snapshot.generalRows.map(\.kind), [.language, .appearanceMode, .launchAtLogin])
-        XCTAssertEqual(snapshot.featureRows.map(\.kind), [.windowsStyleCut, .mouseWheelWindowsScroll, .pressedKeysOverlay, .virtualKeyboard, .hiddenBar, .networkMonitor, .hotKeyIconFlash, .advancedHotkeys])
-        XCTAssertEqual(snapshot.featureRows.map(\.isOn), [true, true, true, true, true, true, true, true])
+        XCTAssertEqual(snapshot.featureRows.map(\.kind), [.windowsStyleCut, .mouseWheelWindowsScroll, .pressedKeysOverlay, .virtualKeyboard, .hiddenBar, .networkMonitor, .hotKeyIconFlash])
+        XCTAssertEqual(snapshot.featureRows.map(\.isOn), [true, true, true, true, true, true, true])
         XCTAssertEqual(snapshot.aboutAndUpdateRows.map(\.kind), [.automaticallyCheckForUpdates, .checkForUpdates, .currentVersion, .help])
     }
 
@@ -32,15 +31,14 @@ final class ToolboxCatalogTests: XCTestCase {
             hiddenBarEnabled: true,
             networkStatusEnabled: false,
             hotKeyIconFlashEnabled: false,
-            advancedHotkeysEnabled: true,
             automaticUpdateChecksEnabled: false,
             accessibilityPermissionGranted: false,
             canCheckForUpdates: true
         ))
 
-        XCTAssertEqual(snapshot.featureRows.map(\.isOn), [true, false, true, false, true, false, false, true])
+        XCTAssertEqual(snapshot.featureRows.map(\.isOn), [true, false, true, false, true, false, false])
         let hiddenBarStatus: SettingsFeatureStatus = HiddenBarAvailability.usesNative ? .permissionRequired : .enabled
-        XCTAssertEqual(snapshot.featureRows.map(\.status), [.permissionRequired, .disabled, .permissionRequired, .disabled, hiddenBarStatus, .disabled, .disabled, .enabled])
+        XCTAssertEqual(snapshot.featureRows.map(\.status), [.permissionRequired, .disabled, .permissionRequired, .disabled, hiddenBarStatus, .disabled, .disabled])
     }
 
     func testBuildMarksEnabledAccessibilityFeaturesPermissionRequiredWhenPermissionIsMissing() {
@@ -52,7 +50,6 @@ final class ToolboxCatalogTests: XCTestCase {
             hiddenBarEnabled: true,
             networkStatusEnabled: true,
             hotKeyIconFlashEnabled: true,
-            advancedHotkeysEnabled: true,
             automaticUpdateChecksEnabled: false,
             accessibilityPermissionGranted: false,
             canCheckForUpdates: true
@@ -61,7 +58,7 @@ final class ToolboxCatalogTests: XCTestCase {
         let hiddenBarStatus: SettingsFeatureStatus = HiddenBarAvailability.usesNative ? .permissionRequired : .enabled
         XCTAssertEqual(
             snapshot.featureRows.map(\.status),
-            [.permissionRequired, .permissionRequired, .permissionRequired, .enabled, hiddenBarStatus, .enabled, .enabled, .enabled]
+            [.permissionRequired, .permissionRequired, .permissionRequired, .enabled, hiddenBarStatus, .enabled, .enabled]
         )
     }
 
@@ -74,13 +71,12 @@ final class ToolboxCatalogTests: XCTestCase {
             hiddenBarEnabled: true,
             networkStatusEnabled: true,
             hotKeyIconFlashEnabled: true,
-            advancedHotkeysEnabled: true,
             automaticUpdateChecksEnabled: false,
             accessibilityPermissionGranted: true,
             canCheckForUpdates: true
         ))
 
-        XCTAssertEqual(snapshot.featureRows.map(\.status), [.enabled, .enabled, .enabled, .enabled, .enabled, .enabled, .enabled, .enabled])
+        XCTAssertEqual(snapshot.featureRows.map(\.status), [.enabled, .enabled, .enabled, .enabled, .enabled, .enabled, .enabled])
     }
 
     func testBuildMarksDisabledFeaturesDisabledWhenPermissionIsMissing() {
@@ -92,13 +88,12 @@ final class ToolboxCatalogTests: XCTestCase {
             hiddenBarEnabled: false,
             networkStatusEnabled: false,
             hotKeyIconFlashEnabled: false,
-            advancedHotkeysEnabled: false,
             automaticUpdateChecksEnabled: false,
             accessibilityPermissionGranted: false,
             canCheckForUpdates: true
         ))
 
-        XCTAssertEqual(snapshot.featureRows.map(\.status), [.disabled, .disabled, .disabled, .disabled, .disabled, .disabled, .disabled, .disabled])
+        XCTAssertEqual(snapshot.featureRows.map(\.status), [.disabled, .disabled, .disabled, .disabled, .disabled, .disabled, .disabled])
     }
 
     func testBuildKeepsGeneralAndAboutAndUpdateRowsInStableOrder() {
@@ -106,7 +101,6 @@ final class ToolboxCatalogTests: XCTestCase {
             windowsStyleCutEnabled: false,
             pressedKeysOverlayEnabled: false,
             hotKeyIconFlashEnabled: false,
-            advancedHotkeysEnabled: false,
             automaticUpdateChecksEnabled: false,
             accessibilityPermissionGranted: true,
             canEditLaunchAtLogin: true,
@@ -128,7 +122,6 @@ final class ToolboxCatalogTests: XCTestCase {
             windowsStyleCutEnabled: false,
             pressedKeysOverlayEnabled: false,
             hotKeyIconFlashEnabled: false,
-            advancedHotkeysEnabled: false,
             automaticUpdateChecksEnabled: true,
             accessibilityPermissionGranted: true,
             canEditLaunchAtLogin: true,
@@ -146,7 +139,6 @@ final class ToolboxCatalogTests: XCTestCase {
             windowsStyleCutEnabled: false,
             pressedKeysOverlayEnabled: false,
             hotKeyIconFlashEnabled: false,
-            advancedHotkeysEnabled: false,
             automaticUpdateChecksEnabled: true,
             showsAutomaticUpdateChecksControl: false,
             accessibilityPermissionGranted: true,
@@ -161,7 +153,6 @@ final class ToolboxCatalogTests: XCTestCase {
             windowsStyleCutEnabled: false,
             pressedKeysOverlayEnabled: false,
             hotKeyIconFlashEnabled: false,
-            advancedHotkeysEnabled: false,
             automaticUpdateChecksEnabled: false,
             accessibilityPermissionGranted: true,
             canCheckForUpdates: true,
@@ -171,28 +162,12 @@ final class ToolboxCatalogTests: XCTestCase {
         XCTAssertEqual(snapshot.aboutAndUpdateRows.map(\.kind), [.automaticallyCheckForUpdates, .currentVersion, .help])
     }
 
-    func testBuildKeepsAdvancedHotkeysAvailableWithoutAccessibility() {
-        let snapshot = ToolboxCatalog.build(from: makeInput(
-            windowsStyleCutEnabled: false,
-            pressedKeysOverlayEnabled: false,
-            hotKeyIconFlashEnabled: false,
-            advancedHotkeysEnabled: true,
-            automaticUpdateChecksEnabled: false,
-            accessibilityPermissionGranted: false,
-            canCheckForUpdates: true
-        ))
-
-        let row = snapshot.featureRows.first { $0.kind == .advancedHotkeys }
-        XCTAssertEqual(row?.status, .enabled)
-    }
-
     func testBuildReflectsHiddenBarState() {
         let snapshot = ToolboxCatalog.build(from: makeInput(
             windowsStyleCutEnabled: false,
             pressedKeysOverlayEnabled: false,
             hiddenBarEnabled: true,
             hotKeyIconFlashEnabled: false,
-            advancedHotkeysEnabled: false,
             automaticUpdateChecksEnabled: false,
             accessibilityPermissionGranted: false,
             canCheckForUpdates: true
@@ -208,7 +183,6 @@ final class ToolboxCatalogTests: XCTestCase {
             pressedKeysOverlayEnabled: false,
             networkStatusEnabled: true,
             hotKeyIconFlashEnabled: false,
-            advancedHotkeysEnabled: false,
             automaticUpdateChecksEnabled: false,
             accessibilityPermissionGranted: false,
             canCheckForUpdates: true
@@ -225,7 +199,6 @@ final class ToolboxCatalogTests: XCTestCase {
             pressedKeysOverlayEnabled: false,
             virtualKeyboardEnabled: true,
             hotKeyIconFlashEnabled: false,
-            advancedHotkeysEnabled: false,
             automaticUpdateChecksEnabled: false,
             accessibilityPermissionGranted: false,
             canCheckForUpdates: true
@@ -240,7 +213,6 @@ final class ToolboxCatalogTests: XCTestCase {
             windowsStyleCutEnabled: false,
             pressedKeysOverlayEnabled: false,
             hotKeyIconFlashEnabled: true,
-            advancedHotkeysEnabled: false,
             automaticUpdateChecksEnabled: false,
             accessibilityPermissionGranted: false,
             canCheckForUpdates: true
@@ -255,15 +227,13 @@ final class ToolboxCatalogTests: XCTestCase {
             windowsStyleCutEnabled: false,
             pressedKeysOverlayEnabled: false,
             hotKeyIconFlashEnabled: false,
-            advancedHotkeysEnabled: false,
             automaticUpdateChecksEnabled: false,
             accessibilityPermissionGranted: true,
             canEditLaunchAtLogin: false,
             canCheckForUpdates: true
         ))
 
-        XCTAssertEqual(snapshot.generalRows[2].kind, .launchAtLogin)
-        XCTAssertFalse(snapshot.generalRows[2].isEnabled)
+        XCTAssertEqual(snapshot.generalRows.first { $0.kind == .launchAtLogin }?.isEnabled, false)
     }
 
     private func makeInput(
@@ -274,7 +244,6 @@ final class ToolboxCatalogTests: XCTestCase {
         hiddenBarEnabled: Bool = false,
         networkStatusEnabled: Bool = false,
         hotKeyIconFlashEnabled: Bool = false,
-        advancedHotkeysEnabled: Bool,
         automaticUpdateChecksEnabled: Bool,
         showsAutomaticUpdateChecksControl: Bool = true,
         accessibilityPermissionGranted: Bool,
@@ -291,7 +260,6 @@ final class ToolboxCatalogTests: XCTestCase {
             hiddenBarSupported: true,
             networkStatusEnabled: networkStatusEnabled,
             hotKeyIconFlashEnabled: hotKeyIconFlashEnabled,
-            advancedHotkeysEnabled: advancedHotkeysEnabled,
             automaticUpdateChecksEnabled: automaticUpdateChecksEnabled,
             showsAutomaticUpdateChecksControl: showsAutomaticUpdateChecksControl,
             accessibilityPermissionGranted: accessibilityPermissionGranted,

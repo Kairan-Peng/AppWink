@@ -71,7 +71,7 @@ extension ToolboxToggleKind {
             return .pressedKeysOverlayPermissionRequired
         case .hiddenBar:
             return HiddenBarAvailability.usesNative ? .hiddenBarPermissionRequired : nil
-        case .virtualKeyboard, .networkMonitor, .hotKeyIconFlash, .advancedHotkeys:
+        case .virtualKeyboard, .networkMonitor, .hotKeyIconFlash:
             return nil
         }
     }
@@ -184,19 +184,6 @@ extension ToolboxToggleKind {
                     .value(
                         labelKey: .settingsFeatureDuration,
                         value: .localized(.settingsFeatureAboutPoint45Seconds)
-                    ),
-                ]
-            )
-        case .advancedHotkeys:
-            return SettingsFeaturePresentation(
-                systemImage: "command",
-                titleKey: .advancedHotkeys,
-                summaryKey: .toolboxAdvancedHotkeysSummary,
-                sectionKind: .howItWorks,
-                rows: [
-                    .value(
-                        labelKey: .settingsFeatureShortcut,
-                        value: .localized(.settingsFeatureAdvancedHotkeysCombinations)
                     ),
                 ]
             )

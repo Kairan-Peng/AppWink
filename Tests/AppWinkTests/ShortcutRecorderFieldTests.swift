@@ -13,46 +13,51 @@ final class ShortcutRecorderFieldTests: XCTestCase {
         XCTAssertEqual(recorder.currentShortcut, AppShortcut(keyCode: 0, modifiers: [.option]))
     }
 
-    func testAdvancedModeRecordsPressedModifierCombinations() throws {
+    func testRecorderUsesSharedSelectionForBareKeyAndMatchingChord() throws {
         let recorder = RecorderTextField()
-        recorder.allowsAdvancedHotkeys = true
-
-        recorder.keyDown(with: try makeKeyEvent(keyCode: 0, modifiers: [.command, .option]))
-        XCTAssertEqual(recorder.currentShortcut, AppShortcut(keyCode: 0, modifiers: [.command, .option]))
-
-        recorder.keyDown(with: try makeKeyEvent(keyCode: 29, modifiers: [.shift, .control]))
-        XCTAssertEqual(recorder.currentShortcut, AppShortcut(keyCode: 29, modifiers: [.shift, .control]))
-    }
-
-    func testAdvancedModeKeepsOptionDefaultForBareKey() throws {
-        let recorder = RecorderTextField()
-        recorder.allowsAdvancedHotkeys = true
-
+        recorder.hotkeyModifiers = [.option, .control]
         recorder.keyDown(with: try makeKeyEvent(keyCode: 0, modifiers: []))
-
-        XCTAssertEqual(recorder.currentShortcut, AppShortcut(keyCode: 0, modifiers: [.option]))
+        XCTAssertEqual(recorder.currentShortcut, AppShortcut(keyCode: 0, modifiers: [.option, .control]))
+        recorder.keyDown(with: try makeKeyEvent(keyCode: 1, modifiers: [.option, .control]))
+        XCTAssertEqual(recorder.currentShortcut, AppShortcut(keyCode: 1, modifiers: [.option, .control]))
+        recorder.refreshDisplay()
+        XCTAssertEqual(recorder.stringValue, "S")
     }
 
-    func testAdvancedModeRecordsRequestedPunctuationKeys() throws {
+    func testRecorderRejectsDifferentModifiersAndProtectedKeysWithoutChangingBinding() throws {
         let recorder = RecorderTextField()
-        recorder.allowsAdvancedHotkeys = true
+        recorder.hotkeyModifiers = .command
+        let existing = AppShortcut(keyCode: 28, modifiers: .command)
+        recorder.currentShortcut = existing
+        var rejected = 0
+        recorder.onUnavailableKey = { rejected += 1 }
+        recorder.keyDown(with: try makeKeyEvent(keyCode: 40, modifiers: [.option]))
+        recorder.keyDown(with: try makeKeyEvent(keyCode: 8, modifiers: []))
+        XCTAssertEqual(recorder.currentShortcut, existing)
+        XCTAssertEqual(rejected, 2)
+    }
+
+    func testRecorderRejectsFunctionKeyChords() throws {
+        let recorder = RecorderTextField()
+        let original = AppShortcut(keyCode: 0, modifiers: .option)
+        recorder.currentShortcut = original
+        var rejected = 0
+        recorder.onUnavailableKey = { rejected += 1 }
+
+        recorder.keyDown(with: try makeKeyEvent(keyCode: 14, modifiers: [.function]))
+        recorder.keyDown(with: try makeKeyEvent(keyCode: 14, modifiers: [.function, .option]))
+
+        XCTAssertEqual(recorder.currentShortcut, original)
+        XCTAssertEqual(rejected, 2)
+    }
+
+    func testRecorderAcceptsPunctuationWithoutAdditionalSetup() throws {
+        let recorder = RecorderTextField()
         let punctuationKeyCodes: [UInt16] = [50, 27, 24, 33, 30, 41, 39, 43, 47, 44, 42]
-
         for keyCode in punctuationKeyCodes {
-            recorder.keyDown(with: try makeKeyEvent(keyCode: keyCode, modifiers: [.control]))
-            XCTAssertEqual(
-                recorder.currentShortcut,
-                AppShortcut(keyCode: keyCode, modifiers: [.control])
-            )
+            recorder.keyDown(with: try makeKeyEvent(keyCode: keyCode, modifiers: []))
+            XCTAssertEqual(recorder.currentShortcut, AppShortcut(keyCode: keyCode, modifiers: .option))
         }
-    }
-
-    func testDefaultModeStillRejectsPunctuationKeys() throws {
-        let recorder = RecorderTextField()
-
-        recorder.keyDown(with: try makeKeyEvent(keyCode: 50, modifiers: []))
-
-        XCTAssertNil(recorder.currentShortcut)
     }
 
     func testRecorderClearsHoverAppearanceWhenRemovedFromWindow() {

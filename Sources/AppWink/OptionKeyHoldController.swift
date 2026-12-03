@@ -1,4 +1,7 @@
 import AppKit
+import AppWinkCore
+import Carbon
+import IOKit.hidsystem
 
 @MainActor
 /// 监听长按 `Option` 的手势，在满足条件时显示快捷切换覆盖层。
@@ -9,19 +12,21 @@ final class OptionKeyHoldController {
     private let revealDelayProvider: @MainActor () -> TimeInterval
     private let allowsGlobalKeyMonitoring: @MainActor () -> Bool
     private let isOverlayAvailable: @MainActor () -> Bool
-    private let onReveal: @MainActor () -> Void
+    private let onReveal: @MainActor (QuickSwitchKeyboardLayout.Side) -> Void
     private let onDismiss: @MainActor () -> Void
     private let performanceDiagnosticsRecorder: PerformanceDiagnosticsRecorder
     private var isRunning = false
     private var isOverlayVisible = false
     private var suppressUntilOptionRelease = false
+    private var heldSides: Set<QuickSwitchKeyboardLayout.Side> = []
+    private var revealSide: QuickSwitchKeyboardLayout.Side?
 
     init(
         revealDelay: @escaping @MainActor () -> TimeInterval = { 0.5 },
         performanceDiagnosticsRecorder: PerformanceDiagnosticsRecorder = .shared,
         allowsGlobalKeyMonitoring: @escaping @MainActor () -> Bool,
         isOverlayAvailable: @escaping @MainActor () -> Bool,
-        onReveal: @escaping @MainActor () -> Void,
+        onReveal: @escaping @MainActor (QuickSwitchKeyboardLayout.Side) -> Void,
         onDismiss: @escaping @MainActor () -> Void
     ) {
         self.revealDelayProvider = revealDelay
@@ -56,7 +61,12 @@ final class OptionKeyHoldController {
                 category: .eventListener,
                 name: "optionHoldGlobalMonitorUnavailable"
             )
-            removeGlobalMonitors()
+            if !globalMonitors.isEmpty {
+                removeGlobalMonitors()
+                heldSides.removeAll()
+                suppressUntilOptionRelease = false
+                dismissOverlay()
+            }
             return
         }
 
@@ -77,13 +87,14 @@ final class OptionKeyHoldController {
         performanceDiagnosticsRecorder.recordEvent(category: .eventListener, name: "optionHoldStop")
         removeLocalMonitors()
         removeGlobalMonitors()
+        heldSides.removeAll()
         suppressUntilOptionRelease = false
         dismissOverlay()
     }
 
     /// 在执行热键切换后暂时抑制覆盖层，避免同一次按键既切换应用又弹出面板。
-    func suppressOverlayUntilModifierReset() {
-        suppressUntilOptionRelease = true
+    func suppressOverlayUntilModifierReset(flags: NSEvent.ModifierFlags = NSEvent.modifierFlags) {
+        suppressUntilOptionRelease = !heldSides.isEmpty || flags.contains(.option)
         dismissOverlay()
     }
 
@@ -95,7 +106,7 @@ final class OptionKeyHoldController {
 
         let eventMask: NSEvent.EventTypeMask = [.flagsChanged]
         if let flagsMonitor = NSEvent.addLocalMonitorForEvents(matching: eventMask, handler: { [weak self] event in
-            self?.handleFlagsChanged(event)
+            self?.handleFlagsChanged(keyCode: event.keyCode, flags: event.modifierFlags)
             return event
         }) {
             localMonitors.append(flagsMonitor)
@@ -107,7 +118,7 @@ final class OptionKeyHoldController {
 
         let dismissalMask: NSEvent.EventTypeMask = [.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown, .scrollWheel]
         if let dismissalMonitor = NSEvent.addLocalMonitorForEvents(matching: dismissalMask, handler: { [weak self] event in
-            self?.dismissOverlay()
+            self?.suppressOverlayUntilModifierReset(flags: event.modifierFlags)
             return event
         }) {
             localMonitors.append(dismissalMonitor)
@@ -127,7 +138,7 @@ final class OptionKeyHoldController {
         let eventMask: NSEvent.EventTypeMask = [.flagsChanged]
         if let globalFlagsMonitor = NSEvent.addGlobalMonitorForEvents(matching: eventMask, handler: { [weak self] event in
             Task { @MainActor [weak self] in
-                self?.handleFlagsChanged(event)
+                self?.handleFlagsChanged(keyCode: event.keyCode, flags: event.modifierFlags)
             }
         }) {
             globalMonitors.append(globalFlagsMonitor)
@@ -138,9 +149,9 @@ final class OptionKeyHoldController {
         }
 
         let dismissalMask: NSEvent.EventTypeMask = [.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown, .scrollWheel]
-        if let globalDismissalMonitor = NSEvent.addGlobalMonitorForEvents(matching: dismissalMask, handler: { [weak self] _ in
+        if let globalDismissalMonitor = NSEvent.addGlobalMonitorForEvents(matching: dismissalMask, handler: { [weak self] event in
             Task { @MainActor [weak self] in
-                self?.dismissOverlay()
+                self?.suppressOverlayUntilModifierReset(flags: event.modifierFlags)
             }
         }) {
             globalMonitors.append(globalDismissalMonitor)
@@ -168,12 +179,14 @@ final class OptionKeyHoldController {
     }
 
     /// 只有“单独按住 Option”才触发面板，其它组合键或松开都立即收起。
-    private func handleFlagsChanged(_ event: NSEvent) {
+    func handleFlagsChanged(keyCode: UInt16, flags: NSEvent.ModifierFlags) {
+        guard isRunning else { return }
         performanceDiagnosticsRecorder.recordEvent(
             category: .eventListener,
             name: "optionHoldCallback"
         )
-        let relevantModifiers = event.modifierFlags.intersection([.option, .command, .control, .shift])
+        updateHeldSides(keyCode: keyCode, flags: flags)
+        let relevantModifiers = flags.intersection([.option, .command, .control, .shift, .function])
 
         if suppressUntilOptionRelease {
             if !relevantModifiers.contains(.option) {
@@ -183,31 +196,58 @@ final class OptionKeyHoldController {
             return
         }
 
-        if relevantModifiers == [.option] {
-            scheduleOverlayReveal()
-        } else {
+        guard relevantModifiers == [.option], heldSides.count == 1, let side = heldSides.first else {
             dismissOverlay()
+            return
         }
+        guard revealSide != side else { return }
+        dismissOverlay()
+        scheduleOverlayReveal(for: side)
     }
 
-    /// 使用延迟任务判定“长按”而不是“点按”，避免正常快捷键操作误触覆盖层。
-    private func scheduleOverlayReveal() {
-        guard isRunning, pendingRevealWorkItem == nil, !isOverlayVisible else {
+    private func updateHeldSides(keyCode: UInt16, flags: NSEvent.ModifierFlags) {
+        guard flags.contains(.option) else {
+            heldSides.removeAll()
             return
         }
 
+        let left = flags.rawValue & UInt(NX_DEVICELALTKEYMASK) != 0
+        let right = flags.rawValue & UInt(NX_DEVICERALTKEYMASK) != 0
+        if left || right {
+            heldSides = []
+            if left { heldSides.insert(.left) }
+            if right { heldSides.insert(.right) }
+            return
+        }
+
+        // Some keyboards and synthetic events provide only the aggregate Option bit.
+        let side: QuickSwitchKeyboardLayout.Side
+        switch Int(keyCode) {
+        case kVK_Option: side = .left
+        case kVK_RightOption: side = .right
+        default: return
+        }
+        if heldSides.count == 2 {
+            heldSides.remove(side)
+        } else {
+            heldSides.insert(side)
+        }
+    }
+
+    private func scheduleOverlayReveal(for side: QuickSwitchKeyboardLayout.Side) {
+        revealSide = side
         let workItem = DispatchWorkItem { [weak self] in
             guard let self else {
                 return
             }
 
             self.pendingRevealWorkItem = nil
-            guard self.isRunning, self.isOverlayAvailable() else {
+            guard self.isRunning, self.revealSide == side, self.isOverlayAvailable() else {
                 return
             }
 
             self.isOverlayVisible = true
-            self.onReveal()
+            self.onReveal(side)
         }
 
         let revealDelay = max(0, revealDelayProvider())
@@ -217,6 +257,7 @@ final class OptionKeyHoldController {
 
     /// 收起时同时撤销待触发任务，确保状态机不会出现残留展示。
     private func dismissOverlay() {
+        revealSide = nil
         pendingRevealWorkItem?.cancel()
         pendingRevealWorkItem = nil
 

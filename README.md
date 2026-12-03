@@ -6,9 +6,9 @@ AppWink 是一个免费开源的 macOS 小工具，帮助从 Windows 转来的�
 
 支持应用、文件夹和文件快捷键，以及键盘显示、鼠标滚轮、Finder、菜单栏和网络监控等实用功能。当前源码无需购买、试用、激活或登录。
 
-> 最新版本：[0.1.48](https://github.com/Kairan-Peng/AppWink/releases/tag/v0.1.48)。[下载 universal DMG](https://github.com/Kairan-Peng/AppWink/releases/download/v0.1.48/AppWink-v0.1.48-build49-mac.dmg) · [SHA-256](https://github.com/Kairan-Peng/AppWink/releases/download/v0.1.48/AppWink-v0.1.48-build49-mac.dmg.sha256)
+> 最新版本：[0.1.49](https://github.com/Kairan-Peng/AppWink/releases/tag/v0.1.49)。[下载 universal DMG](https://github.com/Kairan-Peng/AppWink/releases/download/v0.1.49/AppWink-v0.1.49-build50-mac.dmg) · [SHA-256](https://github.com/Kairan-Peng/AppWink/releases/download/v0.1.49/AppWink-v0.1.49-build50-mac.dmg.sha256)
 
-## 界面预览
+## 界面预览（0.1.47）
 
 ### 热键配置
 
@@ -18,17 +18,18 @@ AppWink 是一个免费开源的 macOS 小工具，帮助从 Windows 转来的�
 
 ### 虚拟键盘
 
-长按 `⌥ Option`，已绑定的应用会显示在对应键位上。看一眼，按一下，轻松切换。
+长按左侧或右侧 `⌥` 即可查看对应的半边键盘。键帽上的图标表示已绑定的目标，彩色描边标出热键使用的修饰键。
 
 ![AppWink 虚拟键盘：在对应键帽上展示已绑定的应用图标](docs/images/virtual-keyboard.jpg)
 
 ## 功能
 
-- 为应用、文件夹和文件分别设置全局快捷键；支持默认 `⌥ + 字母/数字` 和可选高级组合。
+- 在「设置 → 功能 → 热键修饰键」录入共用的修饰键组合，默认为 `⌥`。在「配置热键」中为每个应用、文件夹或文件分配一个字母、数字或标点。
 - 应用不在前台时，热键会激活它。应用已聚焦且有窗口时，再按热键会请求 macOS 隐藏整个应用，效果对齐程序坞里的“隐藏”。
 - 文件夹/文件使用系统默认方式或选定应用打开，配置通过本地书签保存。
-- 长按 Option 显示虚拟键盘；可选按键显示和热键图标提示。
-- Windows 风格鼠标滚轮、Finder Cut、菜单栏图标隐藏和网络速率显示。
+- 虚拟键盘、按键显示和热键图标提示均可单独开启。
+- 点击菜单栏网速，按上传与下载的总速率查看当前最活跃的应用，最多显示五项。每项分别列出上下行速率。
+- Windows 风格鼠标滚轮、Finder Cut 和菜单栏图标隐藏。
 - 中文/英文、系统/浅色/深色外观、开机启动及 Sparkle 自动更新。
 
 AppWink 提供专注的热键配置窗口和独立设置窗口。
@@ -44,7 +45,7 @@ AppWink 提供专注的热键配置窗口和独立设置窗口。
 
 部分功能需要 macOS 辅助功能权限。文件夹/文件打开不要求辅助功能或 Finder Automation；访问受保护位置时，macOS 可能单独询问文件权限。请按 App 内提示在系统设置中授权。
 
-旧用户的快捷键、打开方式、排序、语言、外观和开关继续保存在本机。旧商业授权缓存不再影响功能，也不会要求重新激活。升级前建议保留本机配置备份，升级后可检查系统辅助功能与登录项状态。
+从 0.1.48 或更早版本升级时，已有绑定保留主键，共用修饰键默认为 `⌥`。旧高级组合若因此发生冲突，请在「配置热键」中更换主键。打开方式、排序、语言、外观和开关继续保存在本机。旧商业授权缓存不再影响功能，也不会要求重新激活。升级前建议保留本机配置备份，升级后可检查系统辅助功能与登录项状态。
 
 ## 从源码构建
 

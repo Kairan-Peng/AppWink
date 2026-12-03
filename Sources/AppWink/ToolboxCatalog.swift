@@ -8,7 +8,6 @@ struct ToolboxCatalogInput {
     let hiddenBarStatus: SettingsFeatureStatus
     let networkStatusEnabled: Bool
     let hotKeyIconFlashEnabled: Bool
-    let advancedHotkeysEnabled: Bool
     let automaticUpdateChecksEnabled: Bool
     let showsAutomaticUpdateChecksControl: Bool
     let accessibilityPermissionGranted: Bool
@@ -26,7 +25,6 @@ struct ToolboxCatalogInput {
         hiddenBarSupported: Bool,
         networkStatusEnabled: Bool = false,
         hotKeyIconFlashEnabled: Bool,
-        advancedHotkeysEnabled: Bool = false,
         automaticUpdateChecksEnabled: Bool = false,
         showsAutomaticUpdateChecksControl: Bool = true,
         accessibilityPermissionGranted: Bool,
@@ -48,7 +46,6 @@ struct ToolboxCatalogInput {
         }
         self.networkStatusEnabled = networkStatusEnabled
         self.hotKeyIconFlashEnabled = hotKeyIconFlashEnabled
-        self.advancedHotkeysEnabled = advancedHotkeysEnabled
         self.automaticUpdateChecksEnabled = automaticUpdateChecksEnabled
         self.showsAutomaticUpdateChecksControl = showsAutomaticUpdateChecksControl
         self.accessibilityPermissionGranted = accessibilityPermissionGranted
@@ -67,7 +64,6 @@ enum ToolboxToggleKind: String, Equatable, CaseIterable, Identifiable {
     case hiddenBar
     case networkMonitor
     case hotKeyIconFlash
-    case advancedHotkeys
 
     var id: String { rawValue }
 }
@@ -178,15 +174,6 @@ enum ToolboxCatalog {
                 status: featureStatus(
                     kind: .hotKeyIconFlash,
                     isOn: input.hotKeyIconFlashEnabled,
-                    accessibilityPermissionGranted: input.accessibilityPermissionGranted
-                )
-            ),
-            ToolboxToggleRow(
-                kind: .advancedHotkeys,
-                isOn: input.advancedHotkeysEnabled,
-                status: featureStatus(
-                    kind: .advancedHotkeys,
-                    isOn: input.advancedHotkeysEnabled,
                     accessibilityPermissionGranted: input.accessibilityPermissionGranted
                 )
             ),

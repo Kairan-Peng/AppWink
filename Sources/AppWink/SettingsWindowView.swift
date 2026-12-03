@@ -95,6 +95,8 @@ struct SettingsWindowView: View {
         switch model.settingsWindowRoute {
         case .settings:
             return localized(.settings)
+        case .hotkeyModifiers:
+            return localized(.hotkeyModifiers)
         case .feature(let kind):
             return localized(kind.presentation.titleKey)
         case .help:
@@ -106,7 +108,7 @@ struct SettingsWindowView: View {
         switch model.settingsWindowRoute {
         case .settings:
             return nil
-        case .feature, .help:
+        case .feature, .hotkeyModifiers, .help:
             return { model.showSettingsWindowHome() }
         }
     }
@@ -126,6 +128,11 @@ struct SettingsWindowView: View {
                let row = toolboxSnapshot.featureRows.first(where: { $0.kind == kind }) {
                 SettingsFeatureDetailView(row: row)
                     .id(kind)
+                    .transition(.opacity)
+            }
+
+            if model.settingsWindowRoute == .hotkeyModifiers {
+                HotkeyModifierSettingsView()
                     .transition(.opacity)
             }
 

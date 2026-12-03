@@ -270,7 +270,7 @@ struct MenuBarContentView: View {
     }
 
     private func shortcutSubtitle(for bindingID: UUID) -> String {
-        model.shortcut(for: bindingID)?.displayString ?? localized(.notConfigured)
+        model.shortcut(for: bindingID)?.keyDisplayName ?? localized(.notConfigured)
     }
 
     private func localized(_ key: LocalizationKey) -> String {

@@ -10,18 +10,24 @@ public enum QuickSwitchShortcutPalette {
         12, 13, 14, 15, 17, 16, 32, 34, 31, 35, // Q...P
         0, 1, 2, 3, 5, 4, 38, 40, 37, // A...L
         6, 7, 8, 9, 11, 45, 46, // Z...M
+        50, 27, 24, 33, 30, 42, 41, 39, 43, 47, 44, // ` - = [ ] \ ; ' , . /
     ]
 
-    private static let advancedKeyCodes: Set<UInt16> = [
-        24, 27, 30, 33, 39, 41, 42, 43, 44, 47, 50, // = - ] [ ' ; \ , . / `
+    // Reserve common editing and session commands even when Carbon accepts the registration.
+    private static let protectedKeys: [AppShortcutModifiers: Set<String>] = [
+        .command: ["A", "C", "F", "G", "H", "M", "N", "O", "P", "Q", "S", "T", "V", "W", "X", "Z", ",", "`"],
+        .control: ["A", "B", "C", "D", "E", "F", "H", "K", "N", "P", "U", "W", "Z"],
+        [.command, .shift]: ["G", "Z", "Q", "3", "4", "5", "6"],
+        [.command, .option]: ["D", "H", "M", "V", "W"],
+        [.command, .control]: ["F", "Q"],
+        [.command, .control, .shift]: ["3", "4"],
+        [.command, .option, .shift]: ["Q"],
     ]
 
-    public static func isSupportedKeyCode(_ keyCode: UInt16) -> Bool {
-        orderedKeyCodes.contains(keyCode)
-    }
-
-    public static func isAdvancedSupportedKeyCode(_ keyCode: UInt16) -> Bool {
-        isSupportedKeyCode(keyCode) || advancedKeyCodes.contains(keyCode)
+    public static func isConfigurable(keyCode: UInt16, modifiers: AppShortcutModifiers) -> Bool {
+        modifiers.isValidHotkeySelection &&
+            orderedKeyCodes.contains(keyCode) &&
+            protectedKeys[modifiers]?.contains(AppShortcut.displayName(for: keyCode)) != true
     }
 
     /// 为叠层和列表排序提供稳定权重；不在调色板中的快捷键统一排到末尾。
@@ -30,7 +36,7 @@ public enum QuickSwitchShortcutPalette {
             return Int.max
         }
 
-        guard let index = orderedKeyCodes.firstIndex(of: shortcut.keyCode), shortcut.modifiers == defaultModifiers else {
+        guard let index = orderedKeyCodes.firstIndex(of: shortcut.keyCode) else {
             return Int.max - 1
         }
 

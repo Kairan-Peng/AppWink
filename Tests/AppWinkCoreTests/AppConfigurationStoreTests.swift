@@ -96,7 +96,32 @@ final class AppConfigurationStoreTests: XCTestCase {
             configuration.bindings.first?.target,
             .application(legacyApplication)
         )
-        XCTAssertEqual(configuration.bindings.first?.shortcut, legacyShortcut)
+        XCTAssertEqual(configuration.bindings.first?.shortcut, AppShortcut(keyCode: legacyShortcut.keyCode, modifiers: .option))
+    }
+
+    func testLegacyMixedModifiersKeepAllAssignmentsAndUseOneSharedTrigger() throws {
+        struct LegacyConfiguration: Encodable {
+            var bindings: [HotkeyBinding]
+            var advancedHotkeysEnabled = true
+        }
+        let oldBindings = [AppShortcutModifiers.option, [.control, .command]].enumerated().map { index, modifiers in
+            HotkeyBinding(
+                target: .application(ManagedApplication(
+                    displayName: "App \(index)", bundleIdentifier: nil, fallbackPath: "", bookmarkData: Data()
+                )),
+                shortcut: AppShortcut(keyCode: 12, modifiers: modifiers),
+                isEnabled: index == 0
+            )
+        }
+        let data = try JSONEncoder().encode(LegacyConfiguration(bindings: oldBindings))
+        let migrated = try JSONDecoder().decode(AppConfiguration.self, from: data)
+
+        XCTAssertEqual(migrated.hotkeyModifiers, .option)
+        XCTAssertEqual(migrated.bindings.map(\.id), oldBindings.map(\.id))
+        XCTAssertEqual(migrated.bindings.map(\.target), oldBindings.map(\.target))
+        XCTAssertEqual(migrated.bindings.map(\.isEnabled), [true, false])
+        XCTAssertEqual(migrated.bindings.compactMap(\.shortcut), Array(repeating: AppShortcut(keyCode: 12, modifiers: .option), count: 2))
+        XCTAssertEqual(try JSONDecoder().decode(AppConfiguration.self, from: JSONEncoder().encode(migrated)), migrated)
     }
 
     func testLoadDefaultsBindingEnabledToTrueWhenMissingFromStoredData() throws {
@@ -245,7 +270,7 @@ final class AppConfigurationStoreTests: XCTestCase {
         XCTAssertFalse(configuration.activityMonitorHotKeyEnabled)
     }
 
-    func testLoadDefaultsAdvancedHotkeysEnabledToFalseWhenMissingFromStoredData() throws {
+    func testLoadDefaultsHotkeyModifiersToOptionWhenMissingFromStoredData() throws {
         let suiteName = "AppWinkCoreTests.\(UUID().uuidString)"
         guard let defaults = UserDefaults(suiteName: suiteName) else {
             XCTFail("Failed to create isolated UserDefaults suite")
@@ -265,7 +290,7 @@ final class AppConfigurationStoreTests: XCTestCase {
 
         let store = UserDefaultsAppConfigurationStore(defaults: defaults, storageKey: "configuration")
 
-        XCTAssertFalse(try store.load().advancedHotkeysEnabled)
+        XCTAssertEqual(try store.load().hotkeyModifiers, .option)
     }
 
     func testLoadDefaultsHotKeyIconFlashEnabledToFalseWhenMissingFromStoredData() throws {
@@ -541,7 +566,7 @@ final class AppConfigurationStoreTests: XCTestCase {
         XCTAssertEqual(try store.load(), configuration)
     }
 
-    func testSaveAndLoadRoundTripsAdvancedHotkeysEnabled() throws {
+    func testSaveAndLoadRoundTripsSharedHotkeyModifiers() throws {
         let suiteName = "AppWinkCoreTests.\(UUID().uuidString)"
         guard let defaults = UserDefaults(suiteName: suiteName) else {
             XCTFail("Failed to create isolated UserDefaults suite")
@@ -552,7 +577,7 @@ final class AppConfigurationStoreTests: XCTestCase {
         let configuration = AppConfiguration(
             bindings: [],
             language: .english,
-            advancedHotkeysEnabled: true
+            hotkeyModifiers: [.control, .option]
         )
         let store = UserDefaultsAppConfigurationStore(defaults: defaults, storageKey: "configuration")
 

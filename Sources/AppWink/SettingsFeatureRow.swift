@@ -4,15 +4,19 @@ import SwiftUI
 struct SettingsFeatureRow: View {
     @EnvironmentObject private var localizationManager: LocalizationManager
 
-    let row: ToolboxToggleRow
+    let titleKey: LocalizationKey
+    let systemImage: String
+    let value: String
+    var spokenValue: String?
+    var valueColor: Color = .secondary
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: SettingsDesignTokens.Space.sixteen) {
-                SettingsListRowIcon(systemImage: row.kind.presentation.systemImage)
+                SettingsListRowIcon(systemImage: systemImage)
 
-                Text(localized(row.kind.presentation.titleKey))
+                Text(localized(titleKey))
                     .font(.body.weight(.semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
@@ -35,27 +39,17 @@ struct SettingsFeatureRow: View {
             .settingsInteractiveListRowSurface()
         }
         .buttonStyle(.plain)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(localized(row.kind.presentation.titleKey)))
-        .accessibilityValue(Text(localized(row.status.localizationKey)))
+        .accessibilityLabel(Text(localized(titleKey)))
+        .accessibilityValue(Text(spokenValue ?? value))
         .accessibilityHint(Text(localized(.settingsFeatureOpenHint)))
     }
 
     private var statusText: some View {
-        Text(localized(row.status.localizationKey))
+        Text(value)
             .font(.callout)
-            .foregroundStyle(statusColor)
+            .foregroundStyle(valueColor)
             .lineLimit(1)
             .fixedSize(horizontal: true, vertical: false)
-    }
-
-    private var statusColor: Color {
-        switch row.status {
-        case .enabled, .disabled, .unavailable:
-            return .secondary
-        case .permissionRequired:
-            return .orange
-        }
     }
 
     private func localized(_ key: LocalizationKey) -> String {

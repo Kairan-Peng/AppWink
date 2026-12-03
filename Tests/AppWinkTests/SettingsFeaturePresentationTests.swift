@@ -47,7 +47,6 @@ final class SettingsFeaturePresentationTests: XCTestCase {
             .hiddenBar,
             .networkMonitor,
             .hotKeyIconFlash,
-            .advancedHotkeys,
         ]
 
         XCTAssertEqual(ToolboxToggleKind.allCases, expectedKinds)
@@ -61,7 +60,6 @@ final class SettingsFeaturePresentationTests: XCTestCase {
                 .hiddenBar,
                 .networkMonitor,
                 .hotKeyIconFlash,
-                .advancedHotkeys,
             ]
         )
         XCTAssertTrue(ToolboxToggleKind.allCases.allSatisfy { !$0.presentation.systemImage.isEmpty })
@@ -84,7 +82,6 @@ final class SettingsFeaturePresentationTests: XCTestCase {
         XCTAssertEqual(ToolboxToggleKind.hiddenBar.permissionMessageKey, HiddenBarAvailability.usesNative ? .hiddenBarPermissionRequired : nil)
         XCTAssertNil(ToolboxToggleKind.networkMonitor.permissionMessageKey)
         XCTAssertNil(ToolboxToggleKind.hotKeyIconFlash.permissionMessageKey)
-        XCTAssertNil(ToolboxToggleKind.advancedHotkeys.permissionMessageKey)
     }
 
     func testFeaturePresentationsContainExpectedMetadataAndRows() {
@@ -211,21 +208,6 @@ final class SettingsFeaturePresentationTests: XCTestCase {
                 ]
             )
         )
-        XCTAssertEqual(
-            ToolboxToggleKind.advancedHotkeys.presentation,
-            SettingsFeaturePresentation(
-                systemImage: "command",
-                titleKey: .advancedHotkeys,
-                summaryKey: .toolboxAdvancedHotkeysSummary,
-                sectionKind: .howItWorks,
-                rows: [
-                    .value(
-                        labelKey: .settingsFeatureShortcut,
-                        value: .localized(.settingsFeatureAdvancedHotkeysCombinations)
-                    ),
-                ]
-            )
-        )
     }
 
     func testOnlyVirtualKeyboardHasDelayRow() {
@@ -237,24 +219,5 @@ final class SettingsFeaturePresentationTests: XCTestCase {
             }
             XCTAssertEqual(delayRowCount, kind == .virtualKeyboard ? 1 : 0, "Unexpected delay rows for \(kind)")
         }
-    }
-
-    func testAdvancedHotkeysShowsLocalizedCombinationRule() {
-        let shortcutRow = ToolboxToggleKind.advancedHotkeys.presentation.rows.first { row in
-            guard case let .value(labelKey, _) = row else { return false }
-            return labelKey == .settingsFeatureShortcut
-        }
-
-        guard let shortcutRow else {
-            return XCTFail("Expected advanced-hotkeys shortcut row")
-        }
-        guard case let .value(_, value) = shortcutRow else {
-            return XCTFail("Expected a read-only value row")
-        }
-        guard case let .localized(key) = value else {
-            return XCTFail("Expected a localized shortcut value")
-        }
-
-        XCTAssertEqual(key, .settingsFeatureAdvancedHotkeysCombinations)
     }
 }
