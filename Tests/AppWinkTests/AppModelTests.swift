@@ -194,24 +194,32 @@ final class AppModelTests: XCTestCase {
     }
 
     func testHotkeyModifierRecorderAccumulatesBothSidesAndSkipsKeysHeldAtStart() throws {
+        FileHandle.standardError.write(Data("RECORD-DIAG: let model =\n".utf8))
         let model = makeModel()
+        FileHandle.standardError.write(Data("RECORD-DIAG: let window =\n".utf8))
         let window = ModifierRecordingTestWindow.makeForRecording()
         defer { window.simulatesKeyWindow = false }
+        FileHandle.standardError.write(Data("RECORD-DIAG: let recorder =\n".utf8))
         let recorder = HotkeyModifierRecorder(keyIsDown: { $0 == UInt16(kVK_Option) })
+        FileHandle.standardError.write(Data("RECORD-DIAG: recorder.start\n".utf8))
         recorder.start(model: model, window: window)
         defer { recorder.cancel() }
+        FileHandle.standardError.write(Data("RECORD-DIAG: let leftOpt\n".utf8))
         let leftOpt = NSEvent.ModifierFlags(rawValue: UInt(NX_DEVICELALTKEYMASK))
         let rightOpt = NSEvent.ModifierFlags(rawValue: UInt(NX_DEVICERALTKEYMASK))
 
         // Already-held Option, Fn, Caps Lock, and key releases are not input.
+        FileHandle.standardError.write(Data("RECORD-DIAG: _ = recorder.handleLocalEvent(try recordingEvent(kVK_Option, flags: [.option, leftOpt]))\n".utf8))
         _ = recorder.handleLocalEvent(try recordingEvent(kVK_Option, flags: [.option, leftOpt]))
         _ = recorder.handleLocalEvent(try recordingEvent(kVK_Function, flags: [.option, .function]))
         _ = recorder.handleLocalEvent(try recordingEvent(kVK_CapsLock, flags: [.option, .capsLock]))
         _ = recorder.handleLocalEvent(try recordingEvent(kVK_Option, flags: []))
         XCTAssertTrue(recorder.draft.isEmpty)
 
+        FileHandle.standardError.write(Data("RECORD-DIAG: _ = recorder.handleLocalEvent(try recordingEvent(kVK_RightShift\n".utf8))
         _ = recorder.handleLocalEvent(try recordingEvent(kVK_RightShift, flags: .shift))
         _ = recorder.handleLocalEvent(try recordingEvent(kVK_RightShift, flags: []))
+        FileHandle.standardError.write(Data("RECORD-DIAG: recorder.finish()\n".utf8))
         recorder.finish()
         XCTAssertTrue(recorder.isRecording)
         XCTAssertEqual(recorder.draft, .shift)
@@ -227,8 +235,10 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(recorder.draft, [.option, .command, .control, .shift])
 
         recorder.finish()
+        FileHandle.standardError.write(Data("RECORD-DIAG: XCTAssertFalse(recorder.isRecording)\n".utf8))
         XCTAssertFalse(recorder.isRecording)
         XCTAssertFalse(model.isShortcutRecordingActive)
+        FileHandle.standardError.write(Data("RECORD-DIAG: XCTAssertEqual(model.hotkeyModifiers, [.option, .command, .control, .shift])\n".utf8))
         XCTAssertEqual(model.hotkeyModifiers, [.option, .command, .control, .shift])
     }
 
